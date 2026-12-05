@@ -1,6 +1,6 @@
 // The front-desk assistant. Deterministic on purpose: it may only say what the
 // inventory and the operator's rules allow, and it hands anything unsafe to a human.
-import { ACTIVITIES, TODAY, addDaysISO, isoLocal, isWeekend, money, dayLabel, t12, quoteFor } from './store.mjs';
+import { ACTIVITIES, todayISO, addDaysISO, isoLocal, isWeekend, money, dayLabel, t12, quoteFor } from './store.mjs';
 
 const pad = (n) => String(n).padStart(2, '0');
 const NW = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10 };
@@ -22,6 +22,7 @@ function titleCase(s) {
 const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 export function parse(text, store) {
+  const TODAY = todayISO();
   const raw = String(text);
   const low = ` ${raw.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, ' ')} `;
   const e = {};

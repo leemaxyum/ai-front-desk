@@ -1,7 +1,7 @@
 // Workers entrypoint for the hosted demo. Mirrors server.mjs, but takes a
 // Request and returns a Response so the same prototype runs on Freebuff Sites.
 // State is in memory per isolate: this is a demo, not a production desk.
-import { createStore, TODAY, dayLabel } from './lib/store.mjs';
+import { createStore, todayISO, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
@@ -10,7 +10,8 @@ let assistant = createAssistant(store);
 const loginAttempts = new Map();
 
 function state(dateISO) {
-  const date = store.days.includes(dateISO) ? dateISO : TODAY;
+  const today = todayISO();
+  const date = store.days.includes(dateISO) ? dateISO : today;
   return {
     operator: store.operator,
     today: store.today,
@@ -38,7 +39,7 @@ function state(dateISO) {
         status: s.status,
       })),
     })),
-    stats: store.stats(TODAY),
+    stats: store.stats(today),
     enquiries: [...store.enquiries]
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 14)
@@ -171,7 +172,7 @@ export default {
       if (path === '/api/reset' && method === 'POST') {
         store = createStore();
         assistant = createAssistant(store);
-        return json({ ok: true, state: state(TODAY) });
+        return json({ ok: true, state: state(todayISO()) });
       }
 
       if (path.startsWith('/api/')) return json({ error: 'Not found' }, 404);

@@ -8,7 +8,9 @@ export const addDaysISO = (iso, n) => {
   return isoLocal(d);
 };
 export const isWeekend = (iso) => [0, 6].includes(new Date(`${iso}T12:00:00`).getDay());
-export const TODAY = isoLocal(new Date());
+// Resolved per call: a Workers isolate evaluates module scope before its
+// clock is usable, so a module-level date can read as 1970-01-01.
+export const todayISO = () => isoLocal(new Date());
 
 export const money = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 export const dayLabel = (iso) =>
@@ -120,6 +122,7 @@ function rnd(seed) {
 }
 
 export function createStore() {
+  const TODAY = todayISO();
   const days = Array.from({ length: 10 }, (_, i) => addDaysISO(TODAY, i));
   const saturday = days.find((d) => new Date(`${d}T12:00:00`).getDay() === 6) || days[1];
 
