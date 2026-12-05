@@ -11,6 +11,7 @@ if command -v "$BUN" >/dev/null 2>&1; then
 fi
 
 cp public/customer.css public/customer.js public/okghumo-logo.png public/rishikesh-rafting-hero.jpg docs/
+mkdir -p docs/images && cp public/images/*.jpg docs/images/
 cp public/styles.css public/app.js docs/
 cp worker.mjs docs/worker.mjs
 cp lib/*.mjs docs/lib/
@@ -32,6 +33,7 @@ s = Path('public/index.html').read_text()
 s = s.replace('href="/customer.css"', 'href="./customer.css"')
 s = s.replace('src="/customer.js"', 'src="./customer.js"')
 s = s.replace('src="/okghumo-logo.png"', 'src="./okghumo-logo.png"')
+s = s.replace('src="/images/', 'src="./images/')
 s = s.replace('href="/"', 'href="./"')
 s = s.replace('href="/vendor"', 'href="./vendor-login/"')
 s = inject_boot(s, './')
