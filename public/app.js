@@ -1,6 +1,7 @@
 const el = (id) => document.getElementById(id);
 
-const state = { data: null, date: null, sessionId: null, busy: false };
+const state = { data: null, date: null, sessionId: null, busy: false, view: 'overview' };
+const VIEWS = new Set(['overview', 'frontdesk', 'inventory', 'enquiries', 'review', 'customers', 'callbot']);
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,6 +38,7 @@ async function api(path, body) {
     body: JSON.stringify(body),
   } : {});
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { location.assign('/vendor-login'); throw new Error('Vendor sign-in required'); }
   if (!res.ok) throw new Error(data.error || 'Request failed');
   return data;
 }
@@ -270,11 +272,38 @@ function renderCustomers(d) {
     .join('');
 }
 
+function renderOverview(d) {
+  const openSlots = d.activities.flatMap((a) => a.slots).filter((s) => s.status === 'open' && s.left > 0);
+  const openSeats = openSlots.reduce((sum, slot) => sum + slot.left, 0);
+  const pending = d.unanswered.filter((q) => !q.answered).length;
+  el('overview-status').innerHTML = `<div class="overview-list">
+    <div class="overview-line"><span><strong>Available seats</strong><small>Across ${d.activities.length} activities on ${dayLabel(d.date)}</small></span><b class="positive">${openSeats}</b></div>
+    <div class="overview-line"><span><strong>Open time slots</strong><small>Ready to quote to customers</small></span><b>${openSlots.length}</b></div>
+    <div class="overview-line"><span><strong>Questions for the desk</strong><small>Waiting for an approved answer</small></span><b class="${pending ? 'attention' : 'positive'}">${pending}</b></div>
+  </div>`;
+  el('overview-enquiries').innerHTML = d.enquiries.slice(0, 5).map((e) => `<div class="recent-row">
+    <span class="recent-avatar">${esc((e.name || 'G').split(' ').map((x) => x[0]).slice(0, 2).join(''))}</span>
+    <span><strong>${esc(e.name)}</strong><small>${esc(e.activityName || e.channel)}${e.seats ? ` · ${e.seats} seats` : ''}</small></span>
+    <span class="status ${esc(e.status)}">${esc(STATUS[e.status] || e.status)}</span>
+  </div>`).join('') || '<p class="enq-note">No enquiries yet.</p>';
+  el('nav-review-count').textContent = String(d.stats.needsHuman);
+  el('review-page-count').textContent = `${d.stats.needsHuman} needing attention`;
+}
+
+function renderActivityRules(d) {
+  el('activity-rules').innerHTML = d.activities.map((a) => `<div class="activity-rule">
+    <strong>${esc(a.name)}</strong><span>${money(a.price)} per seat${a.weekendSurcharge ? ` · +${money(a.weekendSurcharge)} weekend` : ''}</span>
+    <p>${esc(a.rules)}</p>
+  </div>`).join('');
+}
+
 function render() {
   const d = state.data;
   renderStats(d.stats);
+  renderOverview(d);
   renderDateSelect(d);
   renderInventory(d);
+  renderActivityRules(d);
   renderQueue(d);
   renderQuestions(d);
   renderEnquiries(d);
@@ -336,7 +365,28 @@ function renderScripts() {
   ).join('');
 }
 
+function showView(view, updateHash = true) {
+  if (!VIEWS.has(view)) view = 'overview';
+  state.view = view;
+  document.querySelectorAll('[data-view-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.viewPanel !== view;
+  });
+  document.querySelectorAll('.sidebar-nav [data-view]').forEach((button) => {
+    const active = button.dataset.view === view;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  if (updateHash && location.hash !== `#${view}`) history.pushState(null, '', `#${view}`);
+  window.scrollTo(0, 0);
+}
+
 document.addEventListener('click', (ev) => {
+  const viewButton = ev.target.closest('[data-view]');
+  if (viewButton) {
+    showView(viewButton.dataset.view);
+    return;
+  }
   const action = ev.target.closest('[data-action]');
   if (action) {
     act(action.dataset.action, action.dataset).catch((err) => console.error(err));
@@ -348,10 +398,7 @@ document.addEventListener('click', (ev) => {
     return;
   }
   const script = ev.target.closest('[data-script]');
-  if (script) {
-    send(script.dataset.script);
-    if (!script.closest('#scripts')) el('workspace').scrollIntoView({ behavior: 'smooth' });
-  }
+  if (script) send(script.dataset.script);
 });
 
 document.addEventListener('submit', async (ev) => {
@@ -376,22 +423,17 @@ el('composer').addEventListener('submit', (ev) => {
   send(el('chat-input').value);
 });
 
-el('header-search').addEventListener('submit', (ev) => {
-  ev.preventDefault();
-  const input = el('header-search-input');
-  const query = input.value.trim();
-  if (!query) return;
-  send(query);
-  input.value = '';
-  el('workspace').scrollIntoView({ behavior: 'smooth' });
-});
-
 el('date-select').addEventListener('change', (ev) => {
   load(ev.target.value).catch((err) => console.error(err));
 });
 
 el('reset').addEventListener('click', () => {
   resetDemo().catch((err) => console.error(err));
+});
+
+el('vendor-logout').addEventListener('click', async () => {
+  await api('/api/vendor/logout', {});
+  location.assign('/vendor-login');
 });
 
 el('new-chat').addEventListener('click', () => {
@@ -406,4 +448,7 @@ el('new-chat').addEventListener('click', () => {
 
 renderScripts();
 renderChat([], []);
+showView(location.hash.slice(1), false);
+window.addEventListener('hashchange', () => showView(location.hash.slice(1), false));
+window.addEventListener('popstate', () => showView(location.hash.slice(1), false));
 load().catch((err) => console.error(err));

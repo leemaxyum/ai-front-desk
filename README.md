@@ -1,6 +1,6 @@
-# Saturday Rush — an AI front desk for adventure operators
+# OkGhumo AI Front Desk — customer and vendor interfaces
 
-A working prototype for **Bucketlistt / OkGhumo**, built around one decision:
+A working prototype for **OkGhumo**, built around one decision:
 **we are building for the desk staff, not the owner.**
 
 > **Our product is for the person at the desk of a small adventure operator. On a busy
@@ -9,16 +9,22 @@ A working prototype for **Bucketlistt / OkGhumo**, built around one decision:
 > live seat stock, and hand anything unsafe or unusual to the desk with the context attached.
 > They'd pay because one recovered group of six covers a month.**
 
-**OkGhumo vendor UI:** the source is in `public/`, and the self-contained GitHub Pages build is in `docs/`. To publish this fork's demo, serve `main` / `docs` with GitHub Pages.
+The app has two interfaces. `/` is a customer experience with an AI chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, and Customers. AI Callbot is shown as a planned addon; it does not place or receive calls.
+
+## Run the private vendor workspace
+
+```sh
+VENDOR_PASSWORD='choose-a-strong-password' VENDOR_SESSION_SECRET='a-long-random-secret' npm run dev
+```
+
+Open `http://127.0.0.1:4321/` for the customer page or `/vendor` for the gated workspace. If `VENDOR_PASSWORD` is omitted locally, the server prints a random demo password at startup. The vendor password and signing secret must be configured in the Worker environment when deploying there. The vendor route and all operator APIs require a signed, HTTP-only session cookie. This is a single-password prototype gate, not a multi-user account system.
+
+The `docs/` GitHub Pages build contains **only the public customer demo**. GitHub Pages cannot enforce a private vendor session, so the vendor workspace must run through the Node server or a configured Worker. To publish the public demo, serve `main` / `docs` with GitHub Pages. Run `./build-demo.sh` to refresh the static demo; if Bun is installed it also builds `dist/worker.js` for the Worker deployment.
 
 The Pages build is the same prototype with the rules engine running inside the browser tab, so
 nobody has to sign up and nothing can break if the repo sleeps. Each visitor gets their own copy
 of the inventory — good for showing operators, because two people poking at the desk screen at
 the same time don't overwrite each other.
-
-```
-npm run dev        # → http://127.0.0.1:4321
-```
 
 No dependencies, no API keys, no build step. Node 20+.
 
@@ -33,9 +39,9 @@ made-up slots, made-up guests. No real phone numbers, no payments, no WhatsApp c
 
 ## What is in the prototype
 
-Three things, working together, as the brief asks.
+Three capabilities, organised into separate vendor dashboard views.
 
-**1. An assistant that answers with real inventory.** Chat with the customer on the left. It
+**1. An assistant that answers with live demo inventory.** Use **AI Front Desk** to chat as a customer. It
 quotes from the activity's price table, applies the 6+ and 10+ group discounts and the weekend
 rate, checks seat counts per slot, and when a slot is full it says no and offers what is actually
 open. It collects name and number, writes the booking into inventory, and the seats come off the
@@ -52,10 +58,10 @@ panel.
 
 ### A two-minute demo
 
-1. Click **`6 of us for rafting this Saturday, 10 am`**. The 10 am slot is sold out — the
+1. On the customer page, ask **`6 of us for rafting this Saturday, 10 am`**. The 10 am slot is sold out — the
    assistant refuses to overbook and offers 7 am and 1 pm. Pick 1 pm, answer the safety question,
    give a name and a number (use a fresh guest, e.g. Aditi Sharma / 9811122233). Watch the 1 pm
-   seat count drop on the right.
+   seat count drop in the vendor workspace's **Inventory & activities** view.
 2. In the same chat, **`Make it 9 people`** — it re-checks capacity, re-applies the group
    discount and updates the same booking. Then **`What should we bring?`**.
 3. Click **`My son is 14 — can he do the bungee?`** — it answers from the activity rules, not
@@ -64,9 +70,9 @@ panel.
 4. **Reset demo**, then click **`Hi, this is Rhea — 9811022114`**. It does not start from zero:
    it pulls up her existing booking (GR-1041, 6 seats, 1 pm) and offers to change it.
 5. Click **`Do you have lockers for laptops?`** — it refuses to guess, and the question appears
-   under **Needs a human**. Type an answer, hit Approve, then **New chat** and ask the same
+   under **Human review**. Type an answer, hit Approve, then **New chat** and ask the same
    question: it now answers, because the desk approved it.
-6. Cancel a slot in **Live inventory** (the ✕). The **Reschedule queue** appears with the exact
+6. Cancel a slot in **Inventory & activities** (the ✕). The **Human review** reschedule queue appears with the exact
    message that would go to each guest; one click moves everyone and logs the notification.
 7. Click **`We are 14 from office, need a GST invoice`** — straight to a human, as it should be.
 
