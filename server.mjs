@@ -5,8 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
+import { createChatService } from './lib/chat-service.mjs';
+import { loadEnv } from './lib/load-env.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
+await loadEnv();
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) > 0 ? Number(process.env.PORT) : 4321;
@@ -20,6 +23,7 @@ if (!process.env.VENDOR_PASSWORD) console.log(`Demo vendor password: ${VENDOR_PA
 
 let store = createStore();
 let assistant = createAssistant(store);
+let chatService = createChatService({ store, assistant, env: process.env });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -161,9 +165,10 @@ const server = http.createServer(async (req, res) => {
       if (vendor) { res.writeHead(302, { location: '/vendor' }).end(); return; }
       return serveStatic(res, '/vendor-login.html');
     }
-    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/chat' && !vendor) {
+    if (url.pathname.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(url.pathname) && !vendor) {
       return send(res, 401, { error: 'Vendor sign-in required' });
     }
+    if (url.pathname === '/api/chat/meta' && req.method === 'GET') return send(res, 200, chatService.info());
     if (url.pathname === '/api/state' && req.method === 'GET') {
       return send(res, 200, state(url.searchParams.get('date')));
     }
@@ -172,7 +177,8 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       let session = body.sessionId ? assistant.get(body.sessionId) : null;
       if (!session) session = assistant.newSession();
-      const result = assistant.respond(session, body.message);
+      if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return send(res, 400, { error: 'Message must be 1–500 characters' });
+      const result = await chatService.reply(session, body.message);
       return send(res, 200, result);
     }
 
@@ -216,6 +222,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/reset' && req.method === 'POST') {
       store = createStore();
       assistant = createAssistant(store);
+      chatService = createChatService({ store, assistant, env: process.env });
       return send(res, 200, { ok: true, state: state(TODAY) });
     }
 

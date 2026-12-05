@@ -5,11 +5,19 @@ A working prototype for **OkGhumo**, built around one decision:
 
 > **Our product is for the person at the desk of a small adventure operator. On a busy
 > Saturday they lose 15–30 enquiries because they are fitting life jackets, not answering
-> the phone. We fix it by letting OkGhumo answer WhatsApp and calls from the operator's own
+> the phone. We fix it by letting OkGhumo answer customer chat from the operator's own
 > live seat stock, and hand anything unsafe or unusual to the desk with the context attached.
 > They'd pay because one recovered group of six covers a month.**
 
 The app has two interfaces. `/` is a customer experience with an AI chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, and Customers. AI Callbot is shown as a planned addon; it does not place or receive calls.
+
+## Turn on Groq or Gemini
+
+The chat works without a key in rules-powered demo mode. For model-written trip ideas, copy `.env.example` to `.env`, set `AI_PROVIDER=groq` with `GROQ_API_KEY`, or `AI_PROVIDER=gemini` with `GEMINI_API_KEY`, then restart `npm run dev`. Optionally set `GROQ_MODEL` or `GEMINI_MODEL`. The defaults are `openai/gpt-oss-20b` and `gemini-3.5-flash-lite`; model IDs can change, so check the [Groq API reference](https://console.groq.com/docs/api-reference) or [Gemini model guide](https://aistudio.google.com/docs/choosing-a-model) before deploying.
+
+Keys stay on the server and are ignored by Git. The model writes only a short personalized intro for vibe matches. Prices, seats, safety limits, bookings, and escalations still come from the rules engine and live demo store. If the provider fails, the trip match falls back to curated copy. The static GitHub Pages demo does not use a provider key.
+
+To keep experimenting, edit the vibe choices and fallback lines in `lib/chat-service.mjs`, the model voice and guardrail in `lib/chat-provider.mjs`, and the opening prompts in `public/index.html`. These are starting points for your own ideas.
 
 ## Run the private vendor workspace
 
@@ -26,7 +34,7 @@ nobody has to sign up and nothing can break if the repo sleeps. Each visitor get
 of the inventory — good for showing operators, because two people poking at the desk screen at
 the same time don't overwrite each other.
 
-No dependencies, no API keys, no build step. Node 20+.
+No package dependencies. Node 20+. An API key is optional.
 
 Run it locally when you want the shared-inventory version (one store behind every screen), or to
 demo the reschedule queue against a state you control. `./build-demo.sh` regenerates the Pages
@@ -38,6 +46,8 @@ made-up slots, made-up guests. No real phone numbers, no payments, no WhatsApp c
 ---
 
 ## What is in the prototype
+
+The customer guide matches a trip to an adrenaline, easygoing, budget, squad, sky-view, or first-time vibe. A surprise option offers another match. It remembers the selected vibe, budget, and group size during that chat; the operator's booking flow still handles confirmation.
 
 Three capabilities, organised into separate vendor dashboard views.
 
@@ -98,7 +108,7 @@ attached. The model is allowed to talk; it is not allowed to invent facts.
 | Conversation state, memory, escalation, FAQ learning | WhatsApp / telephony (no messages are sent) |
 | Operator screen actions, reschedule flow, audit trail | Payments (pay at counter) |
 | Hinglish-ish input parsing ("kal", "6 log", "subah") | Voice. Not built.
-| A deterministic assistant | The LLM. Production would use an LLM for language and tool calls for facts, with this rules engine as the guardrail. |
+| Deterministic booking and safety rules; optional Groq/Gemini wording for trip ideas | Live marketplace data and an automated phone channel. |
 
 ---
 

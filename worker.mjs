@@ -3,6 +3,7 @@
 // State is in memory per isolate: this is a demo, not a production desk.
 import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
+import { createChatService } from './lib/chat-service.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
 let store = createStore();
@@ -111,7 +112,8 @@ export default {
         if (vendor) return Response.redirect(new URL('/vendor', url), 302);
         return env.ASSETS.fetch(new Request(new URL('/vendor-login.html', url), request));
       }
-      if (path.startsWith('/api/') && path !== '/api/chat' && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
+      if (path.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(path) && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
+      if (path === '/api/chat/meta' && method === 'GET') return json(createChatService({ store, assistant, env }).info());
       if (path === '/api/state' && method === 'GET') {
         return json(state(url.searchParams.get('date')));
       }
@@ -120,7 +122,8 @@ export default {
         const body = await readBody(request);
         let session = body.sessionId ? assistant.get(body.sessionId) : null;
         if (!session) session = assistant.newSession();
-        return json(assistant.respond(session, body.message));
+        if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return json({ error: 'Message must be 1–500 characters' }, 400);
+        return json(await createChatService({ store, assistant, env }).reply(session, body.message));
       }
 
       if (path === '/api/slot/cancel' && method === 'POST') {

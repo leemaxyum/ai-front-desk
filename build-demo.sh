@@ -12,7 +12,7 @@ fi
 
 cp public/customer.css public/customer.js public/okghumo-logo.png public/rishikesh-rafting-hero.jpg docs/
 cp worker.mjs docs/worker.mjs
-cp lib/*.mjs docs/lib/
+cp lib/store.mjs lib/assistant.mjs lib/vendor-auth.mjs lib/chat-provider.mjs lib/chat-service.mjs docs/lib/
 python3 - <<'PY'
 from pathlib import Path
 s = Path('public/index.html').read_text()
@@ -21,7 +21,8 @@ s = s.replace('src="/customer.js"', 'src="./customer.js"')
 s = s.replace('src="/okghumo-logo.png"', 'src="./okghumo-logo.png"')
 s = s.replace('href="/"', 'href="./"')
 s = s.replace('href="/vendor"', 'href="#vendor-access"')
-s = s.replace('</body>', '<div id="vendor-access" style="padding:18px;text-align:center;background:#f4eae5;color:#89574f;font-size:12px">Vendor workspace access is available only on the private app server.</div><script src="./demo-boot.js" type="module"></script></body>')
+s = s.replace('<script src="./customer.js" type="module"></script>', '<script src="./demo-boot.js" type="module"></script><script src="./customer.js" type="module"></script>')
+s = s.replace('</body>', '<div id="vendor-access" style="padding:18px;text-align:center;background:#f4eae5;color:#89574f;font-size:12px">Vendor workspace access is available only on the private app server.</div></body>')
 Path('docs/index.html').write_text(s)
 css = Path('docs/customer.css').read_text().replace("url('/rishikesh-rafting-hero.jpg')", "url('./rishikesh-rafting-hero.jpg')")
 Path('docs/customer.css').write_text(css)

@@ -26,12 +26,13 @@
 
         <section class="guide-card" id="chat" aria-labelledby="chat-title">
           <div class="guide-head"><div class="guide-mark">✦</div><div><span class="guide-eyebrow">YOUR ADVENTURE ASSISTANT</span><h2 id="chat-title">Ask OkGhumo</h2></div><span class="online-dot" title="Ready to chat"></span></div>
-          <div class="guide-intro"><strong>Hi! Where would you like to start?</strong><p>I can help with prices, available seats, safety rules and booking questions for our Rishikesh activities.</p></div>
+          <div class="guide-intro"><strong>Your trip, your vibe.</strong><p>Tell me your budget, your squad size, or the kind of rush you want. I can match an activity and check real demo seats.</p></div>
+          <div class="guide-mode" id="guide-mode">Checking guide mode…</div><div class="profile-pill" id="profile-pill" hidden></div>
           <div class="customer-chat-log" id="customer-chat-log" role="log" aria-live="polite"></div>
           <div class="customer-chips" id="customer-chips"></div>
-          <div class="guide-prompts" id="guide-prompts"><button type="button" data-prompt="What rafting trips are available this Saturday?">Rafting this Saturday ↗</button><button type="button" data-prompt="My son is 14 — can he do the bungee?">Bungee age rules ↗</button><button type="button" data-prompt="Do you have 4 seats paragliding tomorrow?">Paragliding seats ↗</button></div>
-          <form class="guide-composer" id="customer-composer"><input id="customer-chat-input" aria-label="Message the AI guide" placeholder="Ask about your adventure…" autocomplete="off" required /><button type="submit" aria-label="Send message">➜</button></form>
-          <p class="guide-footnote">AI guide preview · unusual or sensitive requests go to a person.</p>
+          <div class="guide-prompts" id="guide-prompts"><span class="prompt-label">PICK A MOOD TO START</span><button type="button" data-prompt="Recommend an adrenaline vibe for my trip">⚡ Adrenaline</button><button type="button" data-prompt="Recommend a chill vibe for my trip">☁ Easygoing</button><button type="button" data-prompt="Recommend a budget vibe for my trip">₹ Budget smart</button><button type="button" data-prompt="Recommend a squad vibe for my friends">✦ Squad day</button><button type="button" data-prompt="Surprise me with a trip idea">🎲 Surprise me</button></div>
+          <form class="guide-composer" id="customer-composer"><input id="customer-chat-input" aria-label="Message the AI guide" placeholder="Ask about your adventure…" autocomplete="off" maxlength="500" required /><button type="submit" aria-label="Send message">➜</button></form>
+          <p class="guide-footnote">Trip ideas can use AI. Prices, seats and safety rules come from the desk's data.</p>
         </section>
       </section>
 
@@ -40,6 +41,6 @@
       <section class="how-section" id="how-it-works"><div><span class="section-kicker">SIMPLE FROM THE START</span><h2>One conversation.<br />A clearer plan.</h2><p>Ask about an activity, compare times, and share your group details. The guide checks this demo operator’s seat stock and brings a person in when a request needs judgment.</p><a class="cta cta-coral" href="#chat">Start planning <span>↗</span></a></div><div class="how-steps"><div><b>01</b><span><strong>Tell us your plan</strong><small>Activity, date, group size or a question</small></span></div><div><b>02</b><span><strong>Get a useful answer</strong><small>Prices, availability and safety rules</small></span></div><div><b>03</b><span><strong>Confirm with confidence</strong><small>The desk handles anything unusual</small></span></div></div></section>
     </main>
     <footer class="customer-footer"><div class="customer-brand"><img src="./okghumo-logo.png" alt="OkGhumo" /><span>ADVENTURES</span></div><p>Concept experience for Ganga Rush Adventures in Rishikesh. Demo inventory and customers.</p><a href="#vendor-access">Vendor sign in ↗</a></footer>
-    <script src="./customer.js" type="module"></script>
-  <div id="vendor-access" style="padding:18px;text-align:center;background:#f4eae5;color:#89574f;font-size:12px">Vendor workspace access is available only on the private app server.</div><script src="./demo-boot.js" type="module"></script></body>
+    <script src="./demo-boot.js" type="module"></script><script src="./customer.js" type="module"></script>
+  <div id="vendor-access" style="padding:18px;text-align:center;background:#f4eae5;color:#89574f;font-size:12px">Vendor workspace access is available only on the private app server.</div></body>
 </html>
