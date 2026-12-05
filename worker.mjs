@@ -3,9 +3,11 @@
 // State is in memory per isolate: this is a demo, not a production desk.
 import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
+import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
 let store = createStore();
 let assistant = createAssistant(store);
+const loginAttempts = new Map();
 
 function state(dateISO) {
   const date = store.days.includes(dateISO) ? dateISO : TODAY;
@@ -60,10 +62,10 @@ function state(dateISO) {
   };
 }
 
-function json(payload, status = 200) {
+function json(payload, status = 200, headers = {}) {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
   });
 }
 
@@ -83,6 +85,33 @@ export default {
     const path = url.pathname;
     const method = request.method;
     try {
+      if (path === '/api/vendor/login' && method === 'POST') {
+        if (!env.VENDOR_PASSWORD || !env.VENDOR_SESSION_SECRET) return json({ error: 'Vendor sign-in is not configured' }, 503);
+        const key = request.headers.get('cf-connecting-ip') || 'visitor';
+        const attempt = loginAttempts.get(key) || { count: 0, until: 0 };
+        if (attempt.until > Date.now()) return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
+        const body = await readBody(request);
+        if (!await passwordMatches(body.password, env.VENDOR_PASSWORD)) {
+          attempt.count += 1;
+          if (attempt.count >= 5) { attempt.count = 0; attempt.until = Date.now() + 15 * 60 * 1000; }
+          loginAttempts.set(key, attempt);
+          return json({ error: 'Incorrect password' }, 401);
+        }
+        loginAttempts.delete(key);
+        return json({ ok: true }, 200, { 'set-cookie': await sessionCookie(env.VENDOR_SESSION_SECRET, true) });
+      }
+
+      const vendor = await hasVendorSession(request.headers.get('cookie'), env.VENDOR_SESSION_SECRET);
+      if (path === '/api/vendor/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie(true) });
+      if (path === '/vendor' || path === '/vendor.html') {
+        if (!vendor) return Response.redirect(new URL('/vendor-login', url), 302);
+        return env.ASSETS.fetch(new Request(new URL('/vendor.html', url), request));
+      }
+      if (path === '/vendor-login' || path === '/vendor-login.html') {
+        if (vendor) return Response.redirect(new URL('/vendor', url), 302);
+        return env.ASSETS.fetch(new Request(new URL('/vendor-login.html', url), request));
+      }
+      if (path.startsWith('/api/') && path !== '/api/chat' && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
       if (path === '/api/state' && method === 'GET') {
         return json(state(url.searchParams.get('date')));
       }

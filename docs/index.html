@@ -3,153 +3,43 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OkGhumo Front Desk — Vendor operations concept</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <meta name="theme-color" content="#f7f6f3" />
+    <title>OkGhumo Adventures — Explore Rishikesh</title>
+    <meta name="description" content="Explore rafting, bungee jumping, paragliding and family adventures in this OkGhumo customer experience demo." />
+    <link rel="stylesheet" href="./customer.css" />
   </head>
-  <body>
-    <div class="booking-strip">OKGHUMO VENDOR EXPERIENCE <span>·</span> FRONT DESK CONCEPT DEMO</div>
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-logo-wrap"><img src="./okghumo-logo.png" alt="OkGhumo" /></span>
-        <span class="brand-caption">AI front desk <small>Ganga Rush Adventures · Rishikesh</small></span>
-      </div>
-      <form class="header-search" id="header-search" role="search">
-        <input id="header-search-input" aria-label="Ask the front desk" placeholder="Ask about bookings, seats or safety" autocomplete="off" />
-        <button type="submit" aria-label="Ask the front desk">⌕</button>
-      </form>
-      <div class="topbar-meta">
-        <span class="live"><span class="dot"></span>Live inventory</span>
-        <button class="ghost" id="reset" type="button">Reset demo</button>
-      </div>
+  <body class="customer-page">
+    <header class="customer-header">
+      <a class="customer-brand" href="./"><img src="./okghumo-logo.png" alt="OkGhumo" /><span>ADVENTURES</span></a>
+      <nav aria-label="Main navigation"><a href="#activities">Experiences</a><a href="#how-it-works">How it works</a><a href="#chat">AI guide</a></nav>
+      <a class="vendor-entry" href="#vendor-access">Vendor sign in <span aria-hidden="true">↗</span></a>
     </header>
-    <nav class="activity-nav" aria-label="Vendor dashboard sections">
-      <a href="#workspace">Overview</a>
-      <a href="#inventory-panel">Live inventory</a>
-      <a href="#questions-panel">Needs a human</a>
-      <a href="#enquiries-panel">Enquiries</a>
-      <a href="#customers-panel">Customers</a>
-    </nav>
 
-    <section class="hero" aria-label="OkGhumo front desk overview">
-      <div class="hero-content">
-        <span class="hero-kicker">VENDOR OPERATIONS / AI FRONT DESK</span>
-        <h1>Every enquiry.<br /><em>One connected desk.</em></h1>
-        <p>Turn questions into confirmed seats using live inventory, clear safety rules and a human handoff when it matters.</p>
-        <a class="hero-cta" href="#workspace">Open vendor dashboard <span aria-hidden="true">↗</span></a>
-      </div>
-      <div class="hero-preview" aria-label="Front desk workflow preview">
-        <div class="preview-top"><span><i></i><i></i><i></i></span><strong>Vendor Dashboard</strong><b>Live</b></div>
-        <div class="preview-card"><small>INCOMING ENQUIRY</small><strong>Rafting · 6 guests · Saturday</strong><span>Customer chat captures the plan</span></div>
-        <div class="preview-connector">↓</div>
-        <div class="preview-card"><small>AVAILABILITY CHECK</small><strong>Live seats and pricing</strong><span>Only open inventory can be offered</span></div>
-        <div class="preview-connector">↓</div>
-        <div class="preview-card preview-last"><small>DESK OUTCOME</small><strong>Booking or human follow-up</strong><span>Every promise appears in one place</span></div>
-      </div>
-    </section>
-
-    <section class="explore" aria-label="Front desk workflow">
-      <div class="section-intro">
-        <div><span class="eyebrow">VENDOR JOURNEY</span><h2>From first message to daily operations</h2></div>
-        <p>A clear four-step workflow for the person at the desk.</p>
-      </div>
-      <div class="explore-grid">
-        <a class="explore-card" href="#workspace"><span class="explore-icon">✉<b>1</b></span><span class="explore-info"><strong>Customer enquiry</strong><span>Capture the request and customer context.</span><small>STEP 01</small></span></a>
-        <a class="explore-card" href="#inventory-panel"><span class="explore-icon">▦<b>2</b></span><span class="explore-info"><strong>Activity &amp; seats</strong><span>Check rules, pricing and live capacity.</span><small>STEP 02</small></span></a>
-        <a class="explore-card" href="#enquiries-panel"><span class="explore-icon">✓<b>3</b></span><span class="explore-info"><strong>Booking tracking</strong><span>See every confirmed seat and promise.</span><small>STEP 03</small></span></a>
-        <a class="explore-card" href="#questions-panel"><span class="explore-icon">↗<b>4</b></span><span class="explore-info"><strong>Human follow-up</strong><span>Resolve exceptions with the full context.</span><small>STEP 04</small></span></a>
-      </div>
-    </section>
-
-    <div class="desk-heading" id="workspace"><div><span class="eyebrow">VENDOR DASHBOARD</span><h2>Ganga Rush Adventures <span>front desk</span></h2></div><span class="desk-heading-note">Rishikesh operator · concept data</span></div>
-
-    <main class="layout">
-      <section class="card chat">
-        <header class="card-head">
-          <div>
-            <h2>Ask the front desk</h2>
-            <p>Customer view · instant answers and bookings</p>
-          </div>
-          <div class="chat-actions">
-            <span class="badge" id="identity-badge">New number</span>
-            <button class="ghost" id="new-chat" type="button">New chat</button>
-          </div>
-        </header>
-        <div class="chat-log" id="chat-log">
-          <div class="chat-empty">
-            <p><strong>This is the customer's side.</strong></p>
-            <p>Send a message below, or start with one of the scripts. Everything the assistant does lands on the desk screen on the right.</p>
-          </div>
+    <main>
+      <div class="demo-strip">CONCEPT EXPERIENCE <span>·</span> Ganga Rush Adventures, Rishikesh <span>·</span> No live payments or WhatsApp messages</div>
+      <section class="customer-hero" aria-labelledby="hero-title">
+        <div class="hero-photo">
+          <div class="hero-shade"></div>
+          <div class="hero-copy"><span class="hero-kicker"><span class="sparkle">✦</span> DISCOVER RISHIKESH</span><h1 id="hero-title">Adventure starts<br />with a question.</h1><p>Raft the Ganges, take the leap, or find a gentler way to explore. Tell our AI guide what you have in mind.</p><div class="hero-actions"><a class="cta cta-light" href="#chat">Plan with our AI guide <span>↗</span></a><a class="cta cta-outline" href="#activities">Explore activities</a></div></div>
+          <div class="hero-caption"><span class="caption-dot"></span> Rishikesh, Uttarakhand <span>•</span> Ganga Rush Adventures</div>
         </div>
-        <div class="chips" id="chips"></div>
-        <form class="composer" id="composer">
-          <input id="chat-input" placeholder="Type as the customer…" autocomplete="off" aria-label="Customer message" />
-          <button type="submit">Send</button>
-        </form>
-        <div class="scripts">
-          <p>Scripts</p>
-          <div id="scripts"></div>
-        </div>
+
+        <section class="guide-card" id="chat" aria-labelledby="chat-title">
+          <div class="guide-head"><div class="guide-mark">✦</div><div><span class="guide-eyebrow">YOUR ADVENTURE ASSISTANT</span><h2 id="chat-title">Ask OkGhumo</h2></div><span class="online-dot" title="Ready to chat"></span></div>
+          <div class="guide-intro"><strong>Hi! Where would you like to start?</strong><p>I can help with prices, available seats, safety rules and booking questions for our Rishikesh activities.</p></div>
+          <div class="customer-chat-log" id="customer-chat-log" role="log" aria-live="polite"></div>
+          <div class="customer-chips" id="customer-chips"></div>
+          <div class="guide-prompts" id="guide-prompts"><button type="button" data-prompt="What rafting trips are available this Saturday?">Rafting this Saturday ↗</button><button type="button" data-prompt="My son is 14 — can he do the bungee?">Bungee age rules ↗</button><button type="button" data-prompt="Do you have 4 seats paragliding tomorrow?">Paragliding seats ↗</button></div>
+          <form class="guide-composer" id="customer-composer"><input id="customer-chat-input" aria-label="Message the AI guide" placeholder="Ask about your adventure…" autocomplete="off" required /><button type="submit" aria-label="Send message">➜</button></form>
+          <p class="guide-footnote">AI guide preview · unusual or sensitive requests go to a person.</p>
+        </section>
       </section>
 
-      <section class="console">
-        <div class="stats" id="stats"></div>
+      <section class="activities-section" id="activities"><div class="section-heading"><div><span class="section-kicker">EXPLORE MORE</span><h2>Find your kind of adventure</h2><p>Choose a thrill level, then ask our guide for the latest times and seats.</p></div><a href="#chat">Ask for a recommendation <span>↗</span></a></div><div class="activity-grid"><article class="activity-card rafting"><div class="activity-art">≋</div><div class="activity-body"><span>RIVER ADVENTURE</span><h3>White water rafting</h3><p>From a lively 16 km ride to a gentle family float.</p><button type="button" data-prompt="What rafting trips are available this Saturday?">Check rafting <span>↗</span></button></div></article><article class="activity-card bungee"><div class="activity-art">⌁</div><div class="activity-body"><span>THE BIG LEAP</span><h3>Bungee jumping</h3><p>Take on the 83 m jump with clear safety rules.</p><button type="button" data-prompt="My son is 14 — can he do the bungee?">Ask about bungee <span>↗</span></button></div></article><article class="activity-card paraglide"><div class="activity-art">◒</div><div class="activity-body"><span>SKY HIGH</span><h3>Paragliding</h3><p>See the valley from above on a 20 minute flight.</p><button type="button" data-prompt="Do you have 4 seats paragliding tomorrow?">Check flights <span>↗</span></button></div></article></div></section>
 
-        <div class="card" id="inventory-panel">
-          <header class="card-head">
-            <div>
-              <h2>Live availability</h2>
-              <p>Real-time seats across every adventure</p>
-            </div>
-            <select id="date-select" aria-label="Day"></select>
-          </header>
-          <div id="inventory" class="inventory"></div>
-        </div>
-
-        <div class="card" id="queue-card" hidden>
-          <header class="card-head">
-            <div>
-              <h2>Reschedule queue</h2>
-              <p>Slot cancelled → move everyone, then notify</p>
-            </div>
-            <span class="pill" id="queue-count"></span>
-          </header>
-          <div id="queue"></div>
-        </div>
-
-        <div class="card" id="questions-panel">
-          <header class="card-head">
-            <div>
-              <h2>Needs a human</h2>
-              <p>What the assistant refused to guess at</p>
-            </div>
-            <span class="pill" id="question-count"></span>
-          </header>
-          <div id="questions"></div>
-        </div>
-
-        <div class="card" id="enquiries-panel">
-          <header class="card-head">
-            <div>
-              <h2>Today’s enquiries</h2>
-              <p>What was promised, what’s open, who follows up</p>
-            </div>
-          </header>
-          <div id="enquiries" class="enquiries"></div>
-        </div>
-
-        <div class="card" id="customers-panel">
-          <header class="card-head">
-            <div>
-              <h2>Customer memory</h2>
-              <p>What the next chat already knows</p>
-            </div>
-          </header>
-          <div id="customers" class="customers"></div>
-        </div>
-      </section>
+      <section class="how-section" id="how-it-works"><div><span class="section-kicker">SIMPLE FROM THE START</span><h2>One conversation.<br />A clearer plan.</h2><p>Ask about an activity, compare times, and share your group details. The guide checks this demo operator’s seat stock and brings a person in when a request needs judgment.</p><a class="cta cta-coral" href="#chat">Start planning <span>↗</span></a></div><div class="how-steps"><div><b>01</b><span><strong>Tell us your plan</strong><small>Activity, date, group size or a question</small></span></div><div><b>02</b><span><strong>Get a useful answer</strong><small>Prices, availability and safety rules</small></span></div><div><b>03</b><span><strong>Confirm with confidence</strong><small>The desk handles anything unusual</small></span></div></div></section>
     </main>
-
-    <script src="./demo-boot.js" type="module"></script>
-    <script src="./app.js" type="module"></script>
-  </body>
+    <footer class="customer-footer"><div class="customer-brand"><img src="./okghumo-logo.png" alt="OkGhumo" /><span>ADVENTURES</span></div><p>Concept experience for Ganga Rush Adventures in Rishikesh. Demo inventory and customers.</p><a href="#vendor-access">Vendor sign in ↗</a></footer>
+    <script src="./customer.js" type="module"></script>
+  <div id="vendor-access" style="padding:18px;text-align:center;background:#f4eae5;color:#89574f;font-size:12px">Vendor workspace access is available only on the private app server.</div><script src="./demo-boot.js" type="module"></script></body>
 </html>

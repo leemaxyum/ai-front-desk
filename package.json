@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "AI front desk prototype for an adventure operator: booking assistant, customer memory, operator screen.",
+  "description": "OkGhumo customer chatbot and private vendor front desk prototype.",
   "scripts": {
     "dev": "node server.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test"
   }
 }

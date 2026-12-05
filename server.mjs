@@ -2,13 +2,21 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
 import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
+import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) > 0 ? Number(process.env.PORT) : 4321;
 const HOST = '127.0.0.1';
+const VENDOR_PASSWORD = process.env.VENDOR_PASSWORD || randomBytes(12).toString('base64url');
+const SESSION_SECRET = process.env.VENDOR_SESSION_SECRET || randomBytes(32).toString('base64url');
+const COOKIE_SECURE = process.env.NODE_ENV === 'production';
+const loginAttempts = new Map();
+
+if (!process.env.VENDOR_PASSWORD) console.log(`Demo vendor password: ${VENDOR_PASSWORD}`);
 
 let store = createStore();
 let assistant = createAssistant(store);
@@ -18,6 +26,9 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
 };
 
 function send(res, code, payload, headers = {}) {
@@ -120,6 +131,39 @@ async function serveStatic(res, urlPath) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
+    if (url.pathname === '/api/vendor/login' && req.method === 'POST') {
+      const key = req.socket.remoteAddress || 'local';
+      const attempt = loginAttempts.get(key) || { count: 0, until: 0 };
+      if (attempt.until > Date.now()) return send(res, 429, { error: 'Too many attempts. Try again in 15 minutes.' });
+      const body = await readBody(req);
+      if (!await passwordMatches(body.password, VENDOR_PASSWORD)) {
+        attempt.count += 1;
+        if (attempt.count >= 5) { attempt.count = 0; attempt.until = Date.now() + 15 * 60 * 1000; }
+        loginAttempts.set(key, attempt);
+        return send(res, 401, { error: 'Incorrect password' });
+      }
+      loginAttempts.delete(key);
+      return send(res, 200, { ok: true }, { 'set-cookie': await sessionCookie(SESSION_SECRET, COOKIE_SECURE) });
+    }
+
+    const vendor = await hasVendorSession(req.headers.cookie, SESSION_SECRET);
+    if (url.pathname === '/api/vendor/logout' && req.method === 'POST') {
+      return send(res, 200, { ok: true }, { 'set-cookie': clearSessionCookie(COOKIE_SECURE) });
+    }
+    if (url.pathname === '/vendor' || url.pathname === '/vendor.html') {
+      if (!vendor) {
+        res.writeHead(302, { location: '/vendor-login', 'cache-control': 'no-store' }).end();
+        return;
+      }
+      return serveStatic(res, '/vendor.html');
+    }
+    if (url.pathname === '/vendor-login' || url.pathname === '/vendor-login.html') {
+      if (vendor) { res.writeHead(302, { location: '/vendor' }).end(); return; }
+      return serveStatic(res, '/vendor-login.html');
+    }
+    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/chat' && !vendor) {
+      return send(res, 401, { error: 'Vendor sign-in required' });
+    }
     if (url.pathname === '/api/state' && req.method === 'GET') {
       return send(res, 200, state(url.searchParams.get('date')));
     }
@@ -184,5 +228,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Ganga Rush AI front desk → http://${HOST}:${PORT}`);
+  console.log(`OkGhumo customer page → http://${HOST}:${PORT}`);
+  console.log(`Vendor workspace → http://${HOST}:${PORT}/vendor`);
 });
