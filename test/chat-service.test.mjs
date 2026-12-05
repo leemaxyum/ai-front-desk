@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../lib/store.mjs';
 import { createAssistant } from '../lib/assistant.mjs';
 import { createChatService } from '../lib/chat-service.mjs';
-import { generateVibeLine, providerConfig } from '../lib/chat-provider.mjs';
+import { generateVibeLine, providerConfig, testProviderConnection } from '../lib/chat-provider.mjs';
 
 function setup(env = {}, fetchImpl) {
   const store = createStore();
@@ -40,6 +40,8 @@ test('Groq generates only the intro while prices and seats stay rule-driven', as
   assert.match(answer.chips[0], /for 6 people/);
   assert.equal(request.url, 'https://api.groq.com/openai/v1/chat/completions');
   assert.equal(request.options.headers.authorization, 'Bearer test-key');
+  assert.equal(JSON.parse(request.options.body).max_tokens, 300);
+  assert.equal(JSON.parse(request.options.body).reasoning_effort, 'low');
   assert.ok(!JSON.stringify(request.options.body).includes('test-key'));
 });
 
@@ -54,6 +56,14 @@ test('Gemini payload is server-side and unsafe model claims fall back to curated
   assert.equal(result, null);
   assert.equal(options.headers['x-goog-api-key'], 'test-gemini-key');
   assert.ok(!JSON.stringify(options.body).includes('test-gemini-key'));
+});
+
+test('safe model sentence survives when another sentence repeats a numeric activity fact', async () => {
+  const result = await generateVibeLine({ env: { AI_PROVIDER: 'groq', GROQ_API_KEY: 'test-key' }, activity: { short: 'Family Float 9 km' }, fetchImpl: async (_url, options) => {
+    assert.doesNotMatch(options.body, /Family Float 9 km/);
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'A gentle river day with friends sounds lovely. The 9 km route is guaranteed safe!' } }] }), { status: 200 });
+  } });
+  assert.equal(result.text, 'A gentle river day with friends sounds lovely.');
 });
 
 test('Gemini can write a personalized intro without owning the inventory facts', async () => {
@@ -88,4 +98,25 @@ test('safety questions use the verified rules and never call a model', async () 
   const answer = await chat.reply(session, 'My son is 10 — can he do the bungee?');
   assert.equal(answer.engine, 'rules');
   assert.match(answer.messages.at(-1).text, /minimum is 12/);
+});
+
+test('provider test reports invalid keys without echoing secrets', async () => {
+  const env = { AI_PROVIDER: 'groq', GROQ_API_KEY: 'gsk_sensitive_test' };
+  const result = await testProviderConnection({ env, fetchImpl: async (_url, options) => {
+    assert.equal(options.headers.authorization, 'Bearer gsk_sensitive_test');
+    return new Response(JSON.stringify({ error: { message: 'Invalid API Key gsk_sensitive_test' } }), { status: 401 });
+  } });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 401);
+  assert.match(result.error, /invalid/i);
+  assert.doesNotMatch(JSON.stringify(result), /gsk_sensitive_test/);
+});
+
+test('provider test accepts a valid Gemini generation response', async () => {
+  const result = await testProviderConnection({ env: { AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'test-key' }, fetchImpl: async (url) => {
+    assert.match(url, /gemini-3\.5-flash-lite:generateContent$/);
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Hello' }] } }] }), { status: 200 });
+  } });
+  assert.equal(result.ok, true);
+  assert.equal(result.provider, 'gemini');
 });

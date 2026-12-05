@@ -18,7 +18,8 @@ function renderAiSettings() {
   el('ai-key-fields').hidden = provider === 'rules';
   const selected = aiSettings?.providers?.[provider];
   el('ai-key-note').textContent = selected?.configured ? `Configured via ${selected.source}; leave blank to keep it` : 'No key saved for this provider';
-  el('ai-settings-status').textContent = selected?.configured ? 'AI ready' : 'Rules mode';
+  el('ai-settings-status').textContent = selected?.configured ? 'Key saved' : 'Rules mode';
+  el('ai-settings-test').disabled = provider === 'rules' || provider !== aiSettings?.provider || !selected?.configured;
   el('ai-storage-note').textContent = aiSettings?.storage === 'temporary'
     ? 'This Worker has no AI_SETTINGS KV binding. Changes may disappear when the Worker restarts.'
     : aiSettings?.storage === 'kv' ? 'Saved in the private Worker KV binding.' : 'Saved in a private local server file. Reset demo does not remove it.';
@@ -473,11 +474,28 @@ el('ai-provider').addEventListener('change', () => {
   el('ai-clear-key').checked = false;
   renderAiSettings();
 });
+async function testAiConnection() {
+  const button = el('ai-settings-test');
+  const message = el('ai-settings-message');
+  button.disabled = true;
+  message.classList.remove('error');
+  message.textContent = 'Checking the provider…';
+  try {
+    const result = await api('/api/vendor/ai-settings/test', {});
+    message.classList.toggle('error', !result.ok);
+    message.textContent = result.ok ? `Connected to ${result.provider === 'groq' ? 'Groq' : 'Gemini'} (${result.model}).` : result.error;
+  } catch (error) {
+    message.classList.add('error');
+    message.textContent = error.message;
+  } finally { renderAiSettings(); }
+}
+el('ai-settings-test').addEventListener('click', testAiConnection);
 el('ai-settings-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const button = el('ai-settings-save');
   const message = el('ai-settings-message');
   button.disabled = true;
+  message.classList.remove('error');
   message.textContent = 'Saving…';
   try {
     aiSettings = await api('/api/vendor/ai-settings', {
@@ -489,8 +507,9 @@ el('ai-settings-form').addEventListener('submit', async (ev) => {
     el('ai-api-key').value = '';
     el('ai-clear-key').checked = false;
     renderAiSettings();
-    message.textContent = aiSettings.configured ? 'Saved. The customer chat can use this provider now.' : 'Saved. The customer chat is using rules-powered replies.';
-  } catch (error) { message.textContent = error.message; }
+    if (aiSettings.configured) await testAiConnection();
+    else message.textContent = 'Saved. The customer chat is using rules-powered replies.';
+  } catch (error) { message.classList.add('error'); message.textContent = error.message; }
   finally { button.disabled = false; }
 });
 

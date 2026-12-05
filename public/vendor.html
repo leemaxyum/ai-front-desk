@@ -87,7 +87,7 @@
                 <label for="ai-provider">Response mode</label><select id="ai-provider"><option value="rules">Rules-powered</option><option value="groq">Groq</option><option value="gemini">Gemini</option></select>
                 <div id="ai-key-fields" hidden><label for="ai-api-key">API key <small id="ai-key-note"></small></label><input id="ai-api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste a new key to save it" /><label for="ai-model">Model ID <small>optional</small></label><input id="ai-model" type="text" spellcheck="false" placeholder="Use provider default" /><label class="ai-clear"><input id="ai-clear-key" type="checkbox" /> Remove saved key for this provider</label></div>
                 <p id="ai-storage-note" class="ai-settings-note"></p><p id="ai-settings-message" class="ai-settings-message" role="status" aria-live="polite"></p>
-                <button class="btn primary" id="ai-settings-save" type="submit">Save chatbot settings</button>
+                <div class="ai-settings-actions"><button class="btn primary" id="ai-settings-save" type="submit">Save chatbot settings</button><button class="btn" id="ai-settings-test" type="button">Test connection</button></div>
               </form>
             </section>
           </section>

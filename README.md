@@ -13,7 +13,7 @@ The app has two interfaces. `/` is a customer experience with an AI chat guide. 
 
 ## Turn on Groq or Gemini
 
-The chat works without a key in rules-powered demo mode. Sign in at `/vendor`, open **Settings**, choose Groq or Gemini, paste your API key, and save. The customer chat uses it immediately; no restart or `.env` editing is needed. You can also change models or return to rules-powered replies there. The defaults are `openai/gpt-oss-20b` and `gemini-3.5-flash-lite`; model IDs can change, so check the [Groq API reference](https://console.groq.com/docs/api-reference) or [Gemini model guide](https://aistudio.google.com/docs/choosing-a-model) before deploying.
+The chat works without a key in rules-powered demo mode. Sign in at `/vendor`, open **Settings**, choose Groq or Gemini, paste your API key, and save. Settings tests the connection and shows an actionable error if the provider rejects the key or model. The customer chat uses a working key immediately; no restart or `.env` editing is needed. You can also change models or return to rules-powered replies there. The defaults are `openai/gpt-oss-20b` and `gemini-3.5-flash-lite`; model IDs can change, so check the [Groq API reference](https://console.groq.com/docs/api-reference) or [Gemini model guide](https://aistudio.google.com/docs/choosing-a-model) before deploying.
 
 On the local Node server, Settings saves keys in an ignored, owner-only `.local/ai-settings.json` file. The settings API never returns the key. For a hosted Worker, bind a private KV namespace as `AI_SETTINGS` to retain settings across restarts. Without that binding, the UI labels settings as temporary. `.env` remains an optional way to supply keys; a workspace key takes precedence.
 

@@ -534,6 +534,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ai-clear { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 500 !important; }
 .ai-settings-note { margin: 3px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .ai-settings-message { min-height: 18px; margin: 0; color: #28784c; font-size: 12px; }
+.ai-settings-message.error { color: #b42318; }
+.ai-settings-actions { display: flex; flex-wrap: wrap; gap: 9px; }
 .ai-settings-form .btn { justify-self: start; }
 .ai-settings-form .btn:disabled { opacity: .6; }
 

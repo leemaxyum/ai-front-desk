@@ -59,6 +59,7 @@ test('vendor can save a provider key without exposing it to customer or settings
   const path = '/api/vendor/ai-settings';
   const body = JSON.stringify({ provider: 'groq', apiKey: 'gsk_test_secret', model: 'openai/gpt-oss-20b' });
   assert.equal((await worker.fetch(request(path, { method: 'POST', body }), configuredEnv)).status, 401);
+  assert.equal((await worker.fetch(request(`${path}/test`, { method: 'POST' }), configuredEnv)).status, 401);
   assert.equal((await worker.fetch(request(path, { method: 'POST', headers: { cookie, origin: 'https://evil.example' }, body }), configuredEnv)).status, 403);
   const saved = await worker.fetch(request(path, { method: 'POST', headers: { cookie, origin: 'https://demo.example' }, body }), configuredEnv);
   assert.equal(saved.status, 200);

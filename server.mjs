@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
 import { createChatService } from './lib/chat-service.mjs';
+import { testProviderConnection } from './lib/chat-provider.mjs';
 import { loadEnv } from './lib/load-env.mjs';
 import { effectiveEnv, settingsStatus, updateSettings } from './lib/ai-settings.mjs';
 import { localAiSettings } from './lib/local-ai-settings.mjs';
@@ -185,6 +186,11 @@ const server = http.createServer(async (req, res) => {
       await aiSettingsFile.write(next);
       aiSettings = next;
       return send(res, 200, settingsStatus(process.env, aiSettings, 'local'));
+    }
+    if (url.pathname === '/api/vendor/ai-settings/test' && req.method === 'POST') {
+      const origin = req.headers.origin;
+      if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Invalid request origin' });
+      return send(res, 200, await testProviderConnection({ env: effectiveEnv(process.env, aiSettings) }));
     }
     if (url.pathname === '/api/chat/meta' && req.method === 'GET') return send(res, 200, chatService().info());
     if (url.pathname === '/api/state' && req.method === 'GET') {

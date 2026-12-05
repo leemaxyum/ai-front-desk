@@ -14,7 +14,7 @@ async function loadMode() {
     if (!response.ok) throw new Error('unavailable');
     const { mode } = await response.json();
     const live = mode === 'groq' || mode === 'gemini';
-    modeLabel.textContent = live ? `${mode === 'groq' ? 'Groq' : 'Gemini'} trip ideas live` : 'Rules-powered demo';
+    modeLabel.textContent = live ? `${mode === 'groq' ? 'Groq' : 'Gemini'} trip ideas configured` : 'Rules-powered demo';
     modeLabel.classList.toggle('live', live);
   } catch {
     modeLabel.textContent = 'Rules-powered demo';

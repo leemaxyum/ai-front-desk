@@ -4,6 +4,7 @@
 import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
 import { createChatService } from './lib/chat-service.mjs';
+import { testProviderConnection } from './lib/chat-provider.mjs';
 import { effectiveEnv, settingsStatus, updateSettings } from './lib/ai-settings.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
@@ -131,6 +132,11 @@ export default {
         if (env.AI_SETTINGS) await env.AI_SETTINGS.put('workspace-ai', JSON.stringify(next));
         else temporaryAiSettings = next;
         return json(settingsStatus(env, next, env.AI_SETTINGS ? 'kv' : 'temporary'));
+      }
+      if (path === '/api/vendor/ai-settings/test' && method === 'POST') {
+        const origin = request.headers.get('origin');
+        if (origin && new URL(origin).origin !== url.origin) return json({ error: 'Invalid request origin' }, 403);
+        return json(await testProviderConnection({ env: effectiveEnv(env, await aiSettingsFor(env)) }));
       }
       if (path === '/api/chat/meta' && method === 'GET') return json(createChatService({ store, assistant, env: effectiveEnv(env, await aiSettingsFor(env)) }).info());
       if (path === '/api/state' && method === 'GET') {
