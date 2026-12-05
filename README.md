@@ -9,11 +9,13 @@ A working prototype for **OkGhumo**, built around one decision:
 > live seat stock, and hand anything unsafe or unusual to the desk with the context attached.
 > They'd pay because one recovered group of six covers a month.**
 
-The app has two interfaces. `/` is a customer experience with an AI chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, and Customers. AI Callbot is shown as a planned addon; it does not place or receive calls.
+The app has two interfaces. `/` is a customer experience with an AI chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, Customers, and Settings. AI Callbot is shown as a planned addon; it does not place or receive calls.
 
 ## Turn on Groq or Gemini
 
-The chat works without a key in rules-powered demo mode. For model-written trip ideas, copy `.env.example` to `.env`, set `AI_PROVIDER=groq` with `GROQ_API_KEY`, or `AI_PROVIDER=gemini` with `GEMINI_API_KEY`, then restart `npm run dev`. Optionally set `GROQ_MODEL` or `GEMINI_MODEL`. The defaults are `openai/gpt-oss-20b` and `gemini-3.5-flash-lite`; model IDs can change, so check the [Groq API reference](https://console.groq.com/docs/api-reference) or [Gemini model guide](https://aistudio.google.com/docs/choosing-a-model) before deploying.
+The chat works without a key in rules-powered demo mode. Sign in at `/vendor`, open **Settings**, choose Groq or Gemini, paste your API key, and save. The customer chat uses it immediately; no restart or `.env` editing is needed. You can also change models or return to rules-powered replies there. The defaults are `openai/gpt-oss-20b` and `gemini-3.5-flash-lite`; model IDs can change, so check the [Groq API reference](https://console.groq.com/docs/api-reference) or [Gemini model guide](https://aistudio.google.com/docs/choosing-a-model) before deploying.
+
+On the local Node server, Settings saves keys in an ignored, owner-only `.local/ai-settings.json` file. The settings API never returns the key. For a hosted Worker, bind a private KV namespace as `AI_SETTINGS` to retain settings across restarts. Without that binding, the UI labels settings as temporary. `.env` remains an optional way to supply keys; a workspace key takes precedence.
 
 Keys stay on the server and are ignored by Git. The model writes only a short personalized intro for vibe matches. Prices, seats, safety limits, bookings, and escalations still come from the rules engine and live demo store. If the provider fails, the trip match falls back to curated copy. The static GitHub Pages demo does not use a provider key.
 

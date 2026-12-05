@@ -20,10 +20,11 @@
           <button type="button" class="nav-link" data-view="enquiries"><span class="nav-icon">▣</span>Enquiries</button>
           <button type="button" class="nav-link" data-view="review"><span class="nav-icon">◇</span>Human review <span class="nav-count" id="nav-review-count">0</span></button>
           <button type="button" class="nav-link" data-view="customers"><span class="nav-icon">◉</span>Customers</button>
+          <button type="button" class="nav-link" data-view="settings"><span class="nav-icon">⚙</span>Settings</button>
           <span class="nav-label nav-label-addons">ADDONS</span>
           <button type="button" class="nav-link" data-view="callbot"><span class="nav-icon">◖</span>AI Callbot <span class="nav-soon">Soon</span></button>
         </nav>
-        <div class="sidebar-footer"><span class="footer-dot"></span> Concept workspace <small>Prototype data · no external calls</small><a href="/">View customer page ↗</a></div>
+        <div class="sidebar-footer"><span class="footer-dot"></span> Concept workspace <small>Prototype data · customer AI optional</small><a href="/">View customer page ↗</a></div>
       </aside>
 
       <div class="app-body">
@@ -77,6 +78,18 @@
           <section class="view" id="view-callbot" data-view-panel="callbot" hidden>
             <div class="page-heading"><div><span class="eyebrow">FUTURE ADDON</span><h1>AI Callbot</h1><p>A planned voice channel for missed calls and busy desk hours.</p></div><span class="page-badge planned">Planned</span></div>
             <section class="card callbot-panel"><span class="callbot-icon">◖</span><h2>Calls will join the same front desk</h2><p>The future callbot would use the same activity rules and live inventory as the chatbot, then pass uncertain or sensitive requests to a person. This prototype does not receive, place, or record calls.</p><div class="callbot-steps"><span>01 <strong>Answer routine questions</strong></span><span>02 <strong>Check live seats</strong></span><span>03 <strong>Hand off with context</strong></span></div><button class="btn" type="button" data-view="frontdesk">Explore the chatbot instead ↗</button></section>
+          </section>
+
+          <section class="view" id="view-settings" data-view-panel="settings" hidden>
+            <div class="page-heading"><div><span class="eyebrow">WORKSPACE CONFIGURATION</span><h1>Settings</h1><p>Choose how the customer chatbot writes trip ideas.</p></div></div>
+            <section class="card ai-settings-card"><header class="card-head"><div><h2>Chatbot AI provider</h2><p>Keys stay on the server and are never sent back to this page.</p></div><span class="pill" id="ai-settings-status">Loading…</span></header>
+              <form id="ai-settings-form" class="ai-settings-form">
+                <label for="ai-provider">Response mode</label><select id="ai-provider"><option value="rules">Rules-powered</option><option value="groq">Groq</option><option value="gemini">Gemini</option></select>
+                <div id="ai-key-fields" hidden><label for="ai-api-key">API key <small id="ai-key-note"></small></label><input id="ai-api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste a new key to save it" /><label for="ai-model">Model ID <small>optional</small></label><input id="ai-model" type="text" spellcheck="false" placeholder="Use provider default" /><label class="ai-clear"><input id="ai-clear-key" type="checkbox" /> Remove saved key for this provider</label></div>
+                <p id="ai-storage-note" class="ai-settings-note"></p><p id="ai-settings-message" class="ai-settings-message" role="status" aria-live="polite"></p>
+                <button class="btn primary" id="ai-settings-save" type="submit">Save chatbot settings</button>
+              </form>
+            </section>
           </section>
         </main>
       </div>

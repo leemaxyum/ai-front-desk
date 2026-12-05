@@ -7,6 +7,8 @@ import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
 import { createChatService } from './lib/chat-service.mjs';
 import { loadEnv } from './lib/load-env.mjs';
+import { effectiveEnv, settingsStatus, updateSettings } from './lib/ai-settings.mjs';
+import { localAiSettings } from './lib/local-ai-settings.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
 await loadEnv();
@@ -23,7 +25,9 @@ if (!process.env.VENDOR_PASSWORD) console.log(`Demo vendor password: ${VENDOR_PA
 
 let store = createStore();
 let assistant = createAssistant(store);
-let chatService = createChatService({ store, assistant, env: process.env });
+const aiSettingsFile = localAiSettings(ROOT);
+let aiSettings = await aiSettingsFile.read();
+const chatService = () => createChatService({ store, assistant, env: effectiveEnv(process.env, aiSettings) });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -168,7 +172,21 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(url.pathname) && !vendor) {
       return send(res, 401, { error: 'Vendor sign-in required' });
     }
-    if (url.pathname === '/api/chat/meta' && req.method === 'GET') return send(res, 200, chatService.info());
+    if (url.pathname === '/api/vendor/ai-settings' && req.method === 'GET') {
+      return send(res, 200, settingsStatus(process.env, aiSettings, 'local'));
+    }
+    if (url.pathname === '/api/vendor/ai-settings' && req.method === 'POST') {
+      const origin = req.headers.origin;
+      if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Invalid request origin' });
+      const body = await readBody(req);
+      let next;
+      try { next = updateSettings(aiSettings, body); }
+      catch (error) { return send(res, 400, { error: error.message }); }
+      await aiSettingsFile.write(next);
+      aiSettings = next;
+      return send(res, 200, settingsStatus(process.env, aiSettings, 'local'));
+    }
+    if (url.pathname === '/api/chat/meta' && req.method === 'GET') return send(res, 200, chatService().info());
     if (url.pathname === '/api/state' && req.method === 'GET') {
       return send(res, 200, state(url.searchParams.get('date')));
     }
@@ -178,7 +196,7 @@ const server = http.createServer(async (req, res) => {
       let session = body.sessionId ? assistant.get(body.sessionId) : null;
       if (!session) session = assistant.newSession();
       if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return send(res, 400, { error: 'Message must be 1–500 characters' });
-      const result = await chatService.reply(session, body.message);
+      const result = await chatService().reply(session, body.message);
       return send(res, 200, result);
     }
 
@@ -222,7 +240,6 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/reset' && req.method === 'POST') {
       store = createStore();
       assistant = createAssistant(store);
-      chatService = createChatService({ store, assistant, env: process.env });
       return send(res, 200, { ok: true, state: state(TODAY) });
     }
 

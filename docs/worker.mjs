@@ -4,11 +4,17 @@
 import { createStore, TODAY, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
 import { createChatService } from './lib/chat-service.mjs';
+import { effectiveEnv, settingsStatus, updateSettings } from './lib/ai-settings.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
 let store = createStore();
 let assistant = createAssistant(store);
 const loginAttempts = new Map();
+let temporaryAiSettings = {};
+
+async function aiSettingsFor(env) {
+  return env.AI_SETTINGS ? JSON.parse(await env.AI_SETTINGS.get('workspace-ai') || '{}') : temporaryAiSettings;
+}
 
 function state(dateISO) {
   const date = store.days.includes(dateISO) ? dateISO : TODAY;
@@ -113,7 +119,20 @@ export default {
         return env.ASSETS.fetch(new Request(new URL('/vendor-login.html', url), request));
       }
       if (path.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(path) && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
-      if (path === '/api/chat/meta' && method === 'GET') return json(createChatService({ store, assistant, env }).info());
+      if (path === '/api/vendor/ai-settings' && method === 'GET') {
+        return json(settingsStatus(env, await aiSettingsFor(env), env.AI_SETTINGS ? 'kv' : 'temporary'));
+      }
+      if (path === '/api/vendor/ai-settings' && method === 'POST') {
+        const origin = request.headers.get('origin');
+        if (origin && new URL(origin).origin !== url.origin) return json({ error: 'Invalid request origin' }, 403);
+        let next;
+        try { next = updateSettings(await aiSettingsFor(env), await readBody(request)); }
+        catch (error) { return json({ error: error.message }, 400); }
+        if (env.AI_SETTINGS) await env.AI_SETTINGS.put('workspace-ai', JSON.stringify(next));
+        else temporaryAiSettings = next;
+        return json(settingsStatus(env, next, env.AI_SETTINGS ? 'kv' : 'temporary'));
+      }
+      if (path === '/api/chat/meta' && method === 'GET') return json(createChatService({ store, assistant, env: effectiveEnv(env, await aiSettingsFor(env)) }).info());
       if (path === '/api/state' && method === 'GET') {
         return json(state(url.searchParams.get('date')));
       }
@@ -123,7 +142,7 @@ export default {
         let session = body.sessionId ? assistant.get(body.sessionId) : null;
         if (!session) session = assistant.newSession();
         if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return json({ error: 'Message must be 1–500 characters' }, 400);
-        return json(await createChatService({ store, assistant, env }).reply(session, body.message));
+        return json(await createChatService({ store, assistant, env: effectiveEnv(env, await aiSettingsFor(env)) }).reply(session, body.message));
       }
 
       if (path === '/api/slot/cancel' && method === 'POST') {
