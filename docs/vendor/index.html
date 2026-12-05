@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Vendor workspace — OkGhumo Front Desk</title>
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body><script src="../demo-boot.js" type="module"></script>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Vendor workspace navigation">
+        <div class="sidebar-brand"><span class="brand-logo-wrap"><img src="../okghumo-logo.png" alt="OkGhumo" /></span><span class="brand-subtitle">VENDOR WORKSPACE</span></div>
+        <div class="workspace-card"><span class="workspace-avatar">GR</span><span><strong>Ganga Rush Adventures</strong><small>Rishikesh · Demo operator</small></span><span class="workspace-chevron" aria-hidden="true">⌄</span></div>
+        <nav class="sidebar-nav" aria-label="Dashboard views">
+          <span class="nav-label">WORKSPACE</span>
+          <button type="button" class="nav-link active" data-view="overview"><span class="nav-icon">▦</span>Overview</button>
+          <button type="button" class="nav-link" data-view="frontdesk"><span class="nav-icon">✦</span>AI Front Desk</button>
+          <button type="button" class="nav-link" data-view="inventory"><span class="nav-icon">▤</span>Inventory &amp; activities</button>
+          <button type="button" class="nav-link" data-view="enquiries"><span class="nav-icon">▣</span>Enquiries</button>
+          <button type="button" class="nav-link" data-view="review"><span class="nav-icon">◇</span>Human review <span class="nav-count" id="nav-review-count">0</span></button>
+          <button type="button" class="nav-link" data-view="customers"><span class="nav-icon">◉</span>Customers</button>
+          <span class="nav-label nav-label-addons">ADDONS</span>
+          <button type="button" class="nav-link" data-view="callbot"><span class="nav-icon">◖</span>AI Callbot <span class="nav-soon">Soon</span></button>
+        </nav>
+        <div class="sidebar-footer"><span class="footer-dot"></span> Concept workspace <small>Prototype data · no external calls</small><a href="/">View customer page ↗</a></div>
+      </aside>
+
+      <div class="app-body">
+        <header class="topbar">
+          <span class="mobile-logo"><img src="../okghumo-logo.png" alt="OkGhumo" /></span>
+          <div class="topbar-context"><span>OKGHUMO / VENDOR OPERATIONS</span><strong>Ganga Rush Adventures</strong></div>
+          <div class="topbar-actions"><span class="live"><span class="dot"></span>Inventory live</span><span class="concept-tag">Concept demo</span><button class="ghost" id="reset" type="button">Reset demo</button><button class="ghost" id="vendor-logout" type="button">Sign out</button></div>
+        </header>
+
+        <main class="content">
+          <section class="view" id="view-overview" data-view-panel="overview">
+            <div class="page-heading"><div><span class="eyebrow">FRONT DESK WORKSPACE</span><h1>Overview</h1><p>Everything your desk needs to see at a glance.</p></div><button class="btn primary" type="button" data-view="frontdesk">Open AI Front Desk <span aria-hidden="true">↗</span></button></div>
+            <div class="stats" id="stats"></div>
+            <div class="overview-grid">
+              <section class="card overview-activity"><header class="card-head"><div><h2>Today at the desk</h2><p>Live operation snapshot</p></div><span class="card-kicker">LIVE</span></header><div id="overview-status"></div></section>
+              <section class="card overview-actions"><header class="card-head"><div><h2>Quick actions</h2><p>Go directly to the work that needs you</p></div></header><div class="quick-actions"><button type="button" data-view="frontdesk"><span>✦</span><strong>Start a chat</strong><small>Test a customer enquiry</small><b>↗</b></button><button type="button" data-view="inventory"><span>▤</span><strong>Check inventory</strong><small>Review seats and slots</small><b>↗</b></button><button type="button" data-view="review"><span>◇</span><strong>Human review</strong><small>Answer open questions</small><b>↗</b></button></div></section>
+              <section class="card overview-recent"><header class="card-head"><div><h2>Recent enquiries</h2><p>Latest customer conversations and bookings</p></div><button class="text-button" type="button" data-view="enquiries">View all ↗</button></header><div id="overview-enquiries"></div></section>
+            </div>
+          </section>
+
+          <section class="view" id="view-frontdesk" data-view-panel="frontdesk" hidden>
+            <div class="page-heading"><div><span class="eyebrow">CHATBOT / CUSTOMER CHANNEL</span><h1>AI Front Desk</h1><p>Simulate a customer enquiry. The assistant uses the same inventory and rules shown in this workspace.</p></div><span class="page-badge"><span class="dot"></span> Chatbot active</span></div>
+            <div class="frontdesk-grid">
+              <section class="card chat"><header class="card-head"><div><h2>Customer conversation</h2><p>Chat preview · no WhatsApp messages are sent</p></div><div class="chat-actions"><span class="badge" id="identity-badge">New number</span><button class="ghost" id="new-chat" type="button">New chat</button></div></header><div class="chat-log" id="chat-log"></div><div class="chips" id="chips"></div><form class="composer" id="composer"><input id="chat-input" placeholder="Type as the customer…" autocomplete="off" aria-label="Customer message" /><button type="submit">Send</button></form></section>
+              <div class="frontdesk-side"><section class="card"><header class="card-head"><div><h2>Try a scenario</h2><p>Send one of these as the customer</p></div></header><div class="scripts" id="scripts"></div></section><section class="card assistant-note"><span class="note-icon">✦</span><h2>Connected to desk operations</h2><p>The assistant checks live seats and prices, applies safety rules, and sends unusual requests to human review with the conversation attached.</p><button class="text-button" type="button" data-view="review">Open human review ↗</button></section></div>
+            </div>
+          </section>
+
+          <section class="view" id="view-inventory" data-view-panel="inventory" hidden>
+            <div class="page-heading"><div><span class="eyebrow">ACTIVITY OPERATIONS</span><h1>Inventory &amp; activities</h1><p>Review capacity, open seats, and the activity rules the chatbot uses.</p></div></div>
+            <section class="card"><header class="card-head"><div><h2>Live seat inventory</h2><p>Cancel or restore a slot to update availability</p></div><select id="date-select" aria-label="Day"></select></header><div id="inventory" class="inventory"></div></section>
+            <section class="card rules-card"><header class="card-head"><div><h2>Activity setup</h2><p>Approved prices and safety limits</p></div></header><div id="activity-rules" class="activity-rules"></div></section>
+          </section>
+
+          <section class="view" id="view-enquiries" data-view-panel="enquiries" hidden>
+            <div class="page-heading"><div><span class="eyebrow">BOOKING OPERATIONS</span><h1>Enquiries</h1><p>See every promise, unresolved detail, and follow-up owner.</p></div></div>
+            <section class="card"><header class="card-head"><div><h2>Customer enquiries</h2><p>Newest first · bookings and open conversations</p></div></header><div id="enquiries" class="enquiries"></div></section>
+          </section>
+
+          <section class="view" id="view-review" data-view-panel="review" hidden>
+            <div class="page-heading"><div><span class="eyebrow">DESK OWNERSHIP</span><h1>Human review</h1><p>Answer what the assistant cannot, and handle slot disruptions with context.</p></div><span class="page-badge" id="review-page-count">0 waiting</span></div>
+            <section class="card" id="queue-card" hidden><header class="card-head"><div><h2>Reschedule queue</h2><p>Cancelled slots and proposed guest notifications</p></div><span class="pill" id="queue-count"></span></header><div id="queue"></div></section>
+            <section class="card"><header class="card-head"><div><h2>Unanswered questions</h2><p>Approved answers become available in future chats</p></div><span class="pill" id="question-count"></span></header><div id="questions"></div></section>
+          </section>
+
+          <section class="view" id="view-customers" data-view-panel="customers" hidden>
+            <div class="page-heading"><div><span class="eyebrow">CUSTOMER CONTEXT</span><h1>Customers</h1><p>Plans, preferences, and open questions that help the next conversation.</p></div></div>
+            <section class="card"><header class="card-head"><div><h2>Customer memory</h2><p>Profiles created from the demo conversations</p></div></header><div id="customers" class="customers"></div></section>
+          </section>
+
+          <section class="view" id="view-callbot" data-view-panel="callbot" hidden>
+            <div class="page-heading"><div><span class="eyebrow">FUTURE ADDON</span><h1>AI Callbot</h1><p>A planned voice channel for missed calls and busy desk hours.</p></div><span class="page-badge planned">Planned</span></div>
+            <section class="card callbot-panel"><span class="callbot-icon">◖</span><h2>Calls will join the same front desk</h2><p>The future callbot would use the same activity rules and live inventory as the chatbot, then pass uncertain or sensitive requests to a person. This prototype does not receive, place, or record calls.</p><div class="callbot-steps"><span>01 <strong>Answer routine questions</strong></span><span>02 <strong>Check live seats</strong></span><span>03 <strong>Hand off with context</strong></span></div><button class="btn" type="button" data-view="frontdesk">Explore the chatbot instead ↗</button></section>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="../app.js" type="module"></script>
+  <script>if(!sessionStorage.getItem("okghumo-demo-vendor"))location.replace("../vendor-login/");</script></body>
+</html>

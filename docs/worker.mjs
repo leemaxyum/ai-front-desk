@@ -101,7 +101,15 @@ export default {
         return json({ ok: true }, 200, { 'set-cookie': await sessionCookie(env.VENDOR_SESSION_SECRET, true) });
       }
 
-      const vendor = await hasVendorSession(request.headers.get('cookie'), env.VENDOR_SESSION_SECRET);
+      // The static Pages demo runs this worker in the browser, where scripts
+      // cannot send a Cookie header, so the same signed session may also
+      // arrive as x-vendor-session. The signature check is identical.
+      const headerToken = request.headers.get('x-vendor-session');
+      const vendor =
+        (await hasVendorSession(request.headers.get('cookie'), env.VENDOR_SESSION_SECRET)) ||
+        (headerToken
+          ? await hasVendorSession(`okghumo_vendor=${headerToken}`, env.VENDOR_SESSION_SECRET)
+          : false);
       if (path === '/api/vendor/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie(true) });
       if (path === '/vendor' || path === '/vendor.html') {
         if (!vendor) return Response.redirect(new URL('/vendor-login', url), 302);

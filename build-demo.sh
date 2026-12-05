@@ -4,29 +4,78 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 BUN="${FREEBUFF_BUN:-bun}"
-mkdir -p docs/lib
+mkdir -p docs/lib docs/vendor-login docs/vendor
 if command -v "$BUN" >/dev/null 2>&1; then
   mkdir -p dist
   "$BUN" build worker.mjs --outfile dist/worker.js --format=esm --target=browser
 fi
 
 cp public/customer.css public/customer.js public/okghumo-logo.png public/rishikesh-rafting-hero.jpg docs/
+cp public/styles.css public/app.js docs/
 cp worker.mjs docs/worker.mjs
 cp lib/*.mjs docs/lib/
+
 python3 - <<'PY'
 from pathlib import Path
+
+BOOT = '<script src="{prefix}demo-boot.js" type="module"></script>'
+
+def inject_boot(html, prefix):
+    # The demo backend must be installed before the page's own module scripts
+    # run, so it goes first in <body>.
+    start = html.index('<body')
+    end = html.index('>', start) + 1
+    return html[:end] + BOOT.format(prefix=prefix) + html[end:]
+
+# --- Customer page ---------------------------------------------------------
 s = Path('public/index.html').read_text()
 s = s.replace('href="/customer.css"', 'href="./customer.css"')
 s = s.replace('src="/customer.js"', 'src="./customer.js"')
 s = s.replace('src="/okghumo-logo.png"', 'src="./okghumo-logo.png"')
 s = s.replace('href="/"', 'href="./"')
-s = s.replace('href="/vendor"', 'href="#vendor-access"')
-s = s.replace('</body>', '<div id="vendor-access" style="padding:18px;text-align:center;background:#f4eae5;color:#89574f;font-size:12px">Vendor workspace access is available only on the private app server.</div><script src="./demo-boot.js" type="module"></script></body>')
+s = s.replace('href="/vendor"', 'href="./vendor-login/"')
+s = inject_boot(s, './')
 Path('docs/index.html').write_text(s)
+
+# --- Vendor sign-in -------------------------------------------------------
+login = Path('public/vendor-login.html').read_text()
+login = login.replace('href="/customer.css"', 'href="../customer.css"')
+login = login.replace('src="/okghumo-logo.png"', 'src="../okghumo-logo.png"')
+login = login.replace('href="/"', 'href="../"')
+login = login.replace('src="/vendor-login.js"', 'src="../vendor-login.js"')
+login = login.replace(
+    '<small>Demo workspace for Ganga Rush Adventures. Customer chats remain on the public page.</small>',
+    '<small>GitHub Pages demo for Ganga Rush Adventures. The desk runs inside this tab with demo data, '
+    'so it resets on reload. Demo password: <code>okghumo-demo</code>. Customer chats stay on the public page.</small>',
+)
+login = inject_boot(login, '../')
+Path('docs/vendor-login/index.html').write_text(login)
+
+# --- Vendor workspace -----------------------------------------------------
+vendor = Path('public/vendor.html').read_text()
+vendor = vendor.replace('href="/styles.css"', 'href="../styles.css"')
+vendor = vendor.replace('src="./okghumo-logo.png"', 'src="../okghumo-logo.png"')
+vendor = vendor.replace('src="/app.js"', 'src="../app.js"')
+vendor = vendor.replace(
+    '</body>',
+    '<script>if(!sessionStorage.getItem("okghumo-demo-vendor"))location.replace("../vendor-login/");</script></body>',
+)
+vendor = inject_boot(vendor, '../')
+Path('docs/vendor/index.html').write_text(vendor)
+
+# --- Scripts: keep the demo inside docs/ ----------------------------------
+app = Path('docs/app.js').read_text()
+app = app.replace("location.assign('/vendor-login')", "location.assign('../vendor-login/')")
+Path('docs/app.js').write_text(app)
+
+loginjs = Path('public/vendor-login.js').read_text()
+loginjs = loginjs.replace("location.assign('/vendor')", "location.assign('../vendor/')")
+Path('docs/vendor-login.js').write_text(loginjs)
+
 css = Path('docs/customer.css').read_text().replace("url('/rishikesh-rafting-hero.jpg')", "url('./rishikesh-rafting-hero.jpg')")
 Path('docs/customer.css').write_text(css)
 PY
-rm -f docs/app.js docs/styles.css docs/demo-worker.js
+
 touch docs/.nojekyll
 
-echo "built public customer demo in docs/"
+echo "built public demo (customer + vendor) in docs/"
