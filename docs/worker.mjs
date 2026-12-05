@@ -5,9 +5,19 @@ import { createStore, todayISO, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
-let store = createStore();
-let assistant = createAssistant(store);
+// Built on the first request: module scope in a Workers isolate runs before
+// its clock is usable, so creating the desk there froze the calendar at 1970.
+let store = null;
+let assistant = null;
 const loginAttempts = new Map();
+
+function desk() {
+  if (!store) {
+    store = createStore();
+    assistant = createAssistant(store);
+  }
+  return store;
+}
 
 function state(dateISO) {
   const today = todayISO();
@@ -86,6 +96,7 @@ export default {
     const path = url.pathname;
     const method = request.method;
     try {
+      desk();
       if (path === '/api/vendor/login' && method === 'POST') {
         if (!env.VENDOR_PASSWORD || !env.VENDOR_SESSION_SECRET) return json({ error: 'Vendor sign-in is not configured' }, 503);
         const key = request.headers.get('cf-connecting-ip') || 'visitor';
@@ -114,11 +125,11 @@ export default {
       if (path === '/api/vendor/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie(true) });
       if (path === '/vendor' || path === '/vendor.html') {
         if (!vendor) return Response.redirect(new URL('/vendor-login', url), 302);
-        return env.ASSETS.fetch(new Request(new URL('/vendor.html', url), request));
+        return env.ASSETS.fetch(new Request(new URL('/vendor', url), request));
       }
       if (path === '/vendor-login' || path === '/vendor-login.html') {
         if (vendor) return Response.redirect(new URL('/vendor', url), 302);
-        return env.ASSETS.fetch(new Request(new URL('/vendor-login.html', url), request));
+        return env.ASSETS.fetch(new Request(new URL('/vendor-login', url), request));
       }
       if (path.startsWith('/api/') && path !== '/api/chat' && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
       if (path === '/api/state' && method === 'GET') {
