@@ -44,6 +44,10 @@ login = login.replace('src="/okghumo-logo.png"', 'src="../okghumo-logo.png"')
 login = login.replace('href="/"', 'href="../"')
 login = login.replace('src="/vendor-login.js"', 'src="../vendor-login.js"')
 login = login.replace(
+    '<input id="vendor-password" type="password"',
+    '<input id="vendor-password" type="password" value="okghumo-demo"',
+)
+login = login.replace(
     '<small>Demo workspace for Ganga Rush Adventures. Customer chats remain on the public page.</small>',
     '<small>GitHub Pages demo for Ganga Rush Adventures. The desk runs inside this tab with demo data, '
     'so it resets on reload. Demo password: <code>okghumo-demo</code>. Customer chats stay on the public page.</small>',
