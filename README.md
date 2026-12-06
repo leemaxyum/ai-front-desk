@@ -216,3 +216,14 @@ second reel.
 | Pradhnesh - Frontend Development | Designed and developed the user interface, including the customer chat experience and the operator screen, with focus on usability, responsiveness and clear presentation of enquiries and follow-ups. |
 | Ananya - Content and Social Media | Created the written content and managed social media communication, shaping the project's messaging, captions and online presence to reach the target audience. |
 | Prachi  Strategy, Pitch and Documentation | Prepared the Next Bet one-pager, authored the pitch and reel scripts, wrote the LinkedIn post and planned the operator interviews for customer discovery. |
+
+### GitHub contributors
+
+Everyone who has raised a pull request on this repository, and what it shipped.
+
+| GitHub | Pull requests | What it added |
+| --- | --- | --- |
+| [@leemaxyum](https://github.com/leemaxyum) | [#1](https://github.com/shreyXugsot/ai-front-desk/pull/1) — merged, [#2](https://github.com/shreyXugsot/ai-front-desk/pull/2) — closed, [#5](https://github.com/shreyXugsot/ai-front-desk/pull/5) — merged | The OkGhumo vendor front desk UI and hosted demo, the vendor dashboard views, and then the two interfaces — customer page and vendor workspace. |
+| [@Arisuushatap](https://github.com/Arisuushatap) | [#4](https://github.com/shreyXugsot/ai-front-desk/pull/4) — merged | The one-page B2B scope, build order and pilot scorecard (`PRODUCT-SPEC.md`). |
+| [@Anannya2601](https://github.com/Anannya2601) | [#3](https://github.com/shreyXugsot/ai-front-desk/pull/3) — merged | A housekeeping commit on the repository. |
+
