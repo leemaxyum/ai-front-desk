@@ -2,7 +2,6 @@
 // Request and returns a Response so the same prototype runs on Freebuff Sites.
 // State is in memory per isolate: this is a demo, not a production desk.
 import { createStore, todayISO, dayLabel } from './lib/store.mjs';
-import { createAssistant } from './lib/assistant.mjs';
 import { createChatService } from './lib/chat-service.mjs';
 import { createCallbot } from './lib/callbot.mjs';
 import { testProviderConnection } from './lib/chat-provider.mjs';
@@ -12,8 +11,8 @@ import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } 
 // Built on the first request: module scope in a Workers isolate runs before
 // its clock is usable, so creating the desk there froze the calendar at 1970.
 let store = null;
-let assistant = null;
 let callbot = null;
+const chatSessions = new Map();
 let callbotEnv = {};
 const loginAttempts = new Map();
 let temporaryAiSettings = {};
@@ -26,8 +25,7 @@ async function aiSettingsFor(env) {
 function desk() {
   if (!store) {
     store = createStore();
-    assistant = createAssistant(store);
-    callbot = createCallbot({ store, assistant, chatService: () => createChatService({ store, assistant, env: callbotEnv }) });
+    callbot = createCallbot({ store, chatService: () => createChatService({ store, sessions: chatSessions, env: callbotEnv }) });
   }
   return store;
 }
@@ -153,7 +151,7 @@ export default {
         if (origin && new URL(origin).origin !== url.origin) return json({ error: 'Invalid request origin' }, 403);
         callbotEnv = effectiveEnv(env.DEMO_MODE ? {} : env, await aiSettingsFor(env));
         const body = await readBody(request);
-        const result = path === '/api/callbot/start' ? callbot.start(body)
+        const result = path === '/api/callbot/start' ? await callbot.start(body)
           : path === '/api/callbot/turn' ? await callbot.turn(body)
           : path === '/api/callbot/end' ? callbot.end(body)
           : { error: 'Not found', status: 404 };
@@ -180,17 +178,27 @@ export default {
         if (origin && new URL(origin).origin !== url.origin) return json({ error: 'Invalid request origin' }, 403);
         return json(await testProviderConnection({ env: effectiveEnv(env, await aiSettingsFor(env)) }));
       }
-      if (path === '/api/chat/meta' && method === 'GET') return json(createChatService({ store, assistant, env: effectiveEnv(env.DEMO_MODE ? {} : env, await aiSettingsFor(env)) }).info());
+      if (path === '/api/chat/meta' && method === 'GET') {
+        const config = createChatService({ store, env: effectiveEnv(env, await aiSettingsFor(env)) }).info();
+        return json(env.DEMO_MODE ? { mode: 'offline', model: null } : config);
+      }
       if (path === '/api/state' && method === 'GET') {
         return json(state(url.searchParams.get('date')));
       }
 
       if (path === '/api/chat' && method === 'POST') {
         const body = await readBody(request);
-        let session = body.sessionId ? assistant.get(body.sessionId) : null;
-        if (!session) session = assistant.newSession();
+        if (env.DEMO_MODE) return json({ error: 'AI chat requires a provider key in the private server.' }, 503);
+        const service = createChatService({ store, sessions: chatSessions, env: effectiveEnv(env, await aiSettingsFor(env)) });
+        let session = body.sessionId ? service.getSession(body.sessionId) : null;
+        if (!session) session = service.newSession();
         if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return json({ error: 'Message must be 1–500 characters' }, 400);
-        return json(await createChatService({ store, assistant, env: effectiveEnv(env.DEMO_MODE ? {} : env, await aiSettingsFor(env)) }).reply(session, body.message));
+        try {
+          return json(await service.reply(session, body.message));
+        } catch (error) {
+          const status = /provider is not configured/i.test(error.message) ? 503 : 502;
+          return json({ error: error.message }, status);
+        }
       }
 
       if (path === '/api/slot/cancel' && method === 'POST') {
@@ -232,8 +240,8 @@ export default {
 
       if (path === '/api/reset' && method === 'POST') {
         store = createStore();
-        assistant = createAssistant(store);
-        callbot = createCallbot({ store, assistant, chatService: () => createChatService({ store, assistant, env: callbotEnv }) });
+        chatSessions.clear();
+        callbot = createCallbot({ store, chatService: () => createChatService({ store, sessions: chatSessions, env: callbotEnv }) });
         return json({ ok: true, state: state(todayISO()) });
       }
 

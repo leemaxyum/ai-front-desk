@@ -5,6 +5,7 @@ import { passwordMatches, sessionCookie, hasVendorSession } from '../lib/vendor-
 
 const secret = 'test-session-secret-that-is-long-enough';
 const env = {
+  AI_PROVIDER: 'groq', GROQ_API_KEY: 'test-key',
   VENDOR_PASSWORD: 'test-vendor-password',
   VENDOR_SESSION_SECRET: secret,
   ASSETS: { fetch: async () => new Response('asset') },
@@ -22,15 +23,13 @@ test('signed vendor sessions reject altered cookies', async () => {
   assert.equal(await hasVendorSession(cookie.replace('okghumo_vendor=', 'okghumo_vendor=x'), secret), false);
 });
 
-test('public chat stays available while vendor state and actions require sign-in', async () => {
+test('public chat requires configured AI and vendor operations remain private', async () => {
   const chat = await worker.fetch(request('/api/chat', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ message: 'What rafting trips are available this Saturday?' }),
-  }), env);
-  assert.equal(chat.status, 200);
-  const chatData = await chat.json();
-  assert.ok(chatData.messages.length > 0);
-  assert.match(chatData.sessionId, /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i);
+  }), { ...env, DEMO_MODE: true });
+  assert.equal(chat.status, 503);
+  assert.match((await chat.json()).error, /provider key/i);
 
   assert.equal((await worker.fetch(request('/api/state'), env)).status, 401);
   assert.equal((await worker.fetch(request('/api/reset', { method: 'POST' }), env)).status, 401);
@@ -71,9 +70,9 @@ test('vendor can save a provider key without exposing it to customer or settings
   const publicMeta = await (await worker.fetch(request('/api/chat/meta'), configuredEnv)).json();
   assert.equal(publicMeta.mode, 'groq');
   assert.doesNotMatch(JSON.stringify(publicMeta), /gsk_test_secret/);
-  const cleared = await worker.fetch(request(path, { method: 'POST', headers: { cookie }, body: JSON.stringify({ provider: 'rules' }) }), configuredEnv);
-  assert.equal((await cleared.json()).provider, 'rules');
-  assert.equal((await (await worker.fetch(request('/api/chat/meta'), configuredEnv)).json()).mode, 'demo');
+  const cleared = await worker.fetch(request(path, { method: 'POST', headers: { cookie }, body: JSON.stringify({ provider: 'offline' }) }), configuredEnv);
+  assert.equal((await cleared.json()).provider, 'offline');
+  assert.equal((await (await worker.fetch(request('/api/chat/meta'), configuredEnv)).json()).mode, 'offline');
 });
 
 test('browser demo refuses API keys even for a signed demo vendor', async () => {
@@ -87,7 +86,7 @@ test('browser demo refuses API keys even for a signed demo vendor', async () => 
   }), demoEnv);
   assert.equal(save.status, 403);
   const meta = await (await worker.fetch(request('/api/chat/meta'), demoEnv)).json();
-  assert.equal(meta.mode, 'demo');
+  assert.equal(meta.mode, 'offline');
 });
 
 test('callbot bridge requires its token and vendor-only call history stays private', async () => {
@@ -95,11 +94,21 @@ test('callbot bridge requires its token and vendor-only call history stays priva
   const body = JSON.stringify({ caller: '+919876543210' });
   assert.equal((await worker.fetch(request('/api/callbot/start', { method: 'POST', body }), bridgeEnv)).status, 401);
   const headers = { authorization: 'Bearer long-test-bridge-token' };
-  const start = await worker.fetch(request('/api/callbot/start', { method: 'POST', headers, body }), bridgeEnv);
-  assert.equal(start.status, 200);
-  const call = (await start.json()).call;
-  assert.equal(call.caller, 'Caller ••••3210');
-  const turn = await worker.fetch(request('/api/callbot/turn', { method: 'POST', headers, body: JSON.stringify({ callId: call.id, text: 'How much is rafting?' }) }), bridgeEnv);
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, options) => {
+    const prompt = JSON.parse(options.body).messages.at(-1).content;
+    const opening = JSON.stringify(options.body).includes('opening of a phone conversation');
+    return new Response(JSON.stringify({ choices: [{ message: { content: /price/i.test(prompt) ? 'Rafting currently costs ₹1,499 per seat.' : opening ? 'Hey there! What can I help with for your Rishikesh adventure?' : 'How can I help with your Rishikesh trip?' } }] }), { status: 200 });
+  };
+  let start;
+  let turn;
+  try {
+    start = await worker.fetch(request('/api/callbot/start', { method: 'POST', headers, body }), bridgeEnv);
+    assert.equal(start.status, 200);
+    const call = (await start.json()).call;
+    assert.equal(call.caller, 'Caller ••••3210');
+    turn = await worker.fetch(request('/api/callbot/turn', { method: 'POST', headers, body: JSON.stringify({ callId: call.id, text: 'How much is rafting?' }) }), bridgeEnv);
+  } finally { globalThis.fetch = savedFetch; }
   assert.equal((await turn.json()).action, 'speak');
   assert.equal((await worker.fetch(request('/api/callbot/calls', { headers }), bridgeEnv)).status, 403);
   const demoEnv = { ...bridgeEnv, DEMO_MODE: true };

@@ -53,9 +53,9 @@ guests notified and re-offered before the desk wakes up · last two seats → th
 told no and waitlisted in the same message.
 **Test:** zero double-bookings over 200 simulated concurrent threads. Non-negotiable.
 
-*Prototype status:* inventory, seat decrement, price maths, rules and the refusal path are
-already implemented deterministically in `lib/assistant.mjs`. The hold + TTL and the waitlist
-are not.
+*Prototype status:* this repository now has an AI-authored chat layer grounded in read-only
+inventory and approved desk answers. Booking actions, holds, and the waitlist are not exposed
+to the customer model.
 
 ### M3 — Close and the 8 pm screen (weeks 3–4)
 Payment (UPI) link bound to the hold, auto-released if it doesn't land · group mutation

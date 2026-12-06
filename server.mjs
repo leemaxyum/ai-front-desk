@@ -4,7 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { createStore, todayISO, dayLabel } from './lib/store.mjs';
-import { createAssistant } from './lib/assistant.mjs';
 import { createChatService } from './lib/chat-service.mjs';
 import { createCallbot } from './lib/callbot.mjs';
 import { testProviderConnection } from './lib/chat-provider.mjs';
@@ -26,11 +25,11 @@ const loginAttempts = new Map();
 if (!process.env.VENDOR_PASSWORD) console.log(`Demo vendor password: ${VENDOR_PASSWORD}`);
 
 let store = createStore();
-let assistant = createAssistant(store);
+const chatSessions = new Map();
 const aiSettingsFile = localAiSettings(ROOT);
 let aiSettings = await aiSettingsFile.read();
-const chatService = () => createChatService({ store, assistant, env: effectiveEnv(process.env, aiSettings) });
-let callbot = createCallbot({ store, assistant, chatService });
+const chatService = () => createChatService({ store, sessions: chatSessions, env: effectiveEnv(process.env, aiSettings) });
+let callbot = createCallbot({ store, chatService });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -183,7 +182,7 @@ const server = http.createServer(async (req, res) => {
       const origin = req.headers.origin;
       if (origin && new URL(origin).origin !== url.origin) return send(res, 403, { error: 'Invalid request origin' });
       const body = await readBody(req);
-      const result = url.pathname === '/api/callbot/start' ? callbot.start(body)
+      const result = url.pathname === '/api/callbot/start' ? await callbot.start(body)
         : url.pathname === '/api/callbot/turn' ? await callbot.turn(body)
         : url.pathname === '/api/callbot/end' ? callbot.end(body)
         : { error: 'Not found', status: 404 };
@@ -216,11 +215,17 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {
       const body = await readBody(req);
-      let session = body.sessionId ? assistant.get(body.sessionId) : null;
-      if (!session) session = assistant.newSession();
+      const service = chatService();
+      let session = body.sessionId ? service.getSession(body.sessionId) : null;
+      if (!session) session = service.newSession();
       if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return send(res, 400, { error: 'Message must be 1–500 characters' });
-      const result = await chatService().reply(session, body.message);
-      return send(res, 200, result);
+      try {
+        const result = await service.reply(session, body.message);
+        return send(res, 200, result);
+      } catch (error) {
+        const status = /provider is not configured/i.test(error.message) ? 503 : 502;
+        return send(res, status, { error: error.message });
+      }
     }
 
     if (url.pathname === '/api/slot/cancel' && req.method === 'POST') {
@@ -262,8 +267,8 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/reset' && req.method === 'POST') {
       store = createStore();
-      assistant = createAssistant(store);
-      callbot = createCallbot({ store, assistant, chatService });
+      chatSessions.clear();
+      callbot = createCallbot({ store, chatService });
       return send(res, 200, { ok: true, state: state(todayISO()) });
     }
 

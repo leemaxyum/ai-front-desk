@@ -15,7 +15,7 @@ const publicCall = (call, now) => ({
   transcript: call.transcript,
 });
 
-export function createCallbot({ assistant, chatService, store, now = () => Date.now(), id = () => crypto.randomUUID() }) {
+export function createCallbot({ chatService, store, now = () => Date.now(), id = () => crypto.randomUUID() }) {
   const calls = new Map();
   const recent = new Map();
 
@@ -27,7 +27,7 @@ export function createCallbot({ assistant, chatService, store, now = () => Date.
     return publicCall(call, now());
   }
 
-  function start({ caller = 'demo' } = {}) {
+  async function start({ caller = 'demo' } = {}) {
     const key = String(caller || 'unknown').trim().slice(0, 80) || 'unknown';
     const time = now();
     for (const [callerKey, timestamps] of recent) {
@@ -43,10 +43,17 @@ export function createCallbot({ assistant, chatService, store, now = () => Date.
     recent.set(key, [...previous, time]);
     const call = {
       id: id(), callerKey: key, callerLabel: key === 'demo' ? 'Demo caller' : `Caller ••••${key.replace(/\D/g, '').slice(-4) || 'unknown'}`,
-      status: 'active', startedAt: time, endedAt: null, turns: 0, session: assistant.newSession(), transcript: [],
+      status: 'active', startedAt: time, endedAt: null, turns: 0, session: { id: crypto.randomUUID(), history: [] }, transcript: [],
     };
     calls.set(call.id, call);
-    return { accepted: true, action: 'speak', call: publicCall(call, time), say: 'Hi, you have reached OkGhumo. Ask me about adventure options, prices, or seats. Say person anytime to reach our desk.' };
+    try {
+      const say = await chatService().welcome(call.session);
+      call.transcript.push({ role: 'assistant', text: say });
+      return { accepted: true, action: 'speak', call: publicCall(call, now()), say };
+    } catch (error) {
+      close(call, 'unavailable');
+      return { accepted: false, action: 'hangup', reason: 'ai_unavailable', error: error.message, status: /provider is not configured/i.test(error.message) ? 503 : 502 };
+    }
   }
 
   async function turn({ callId, text }) {

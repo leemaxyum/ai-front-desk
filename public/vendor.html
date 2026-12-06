@@ -46,10 +46,10 @@
           </section>
 
           <section class="view" id="view-frontdesk" data-view-panel="frontdesk" hidden>
-            <div class="page-heading"><div><span class="eyebrow">CHATBOT / CUSTOMER CHANNEL</span><h1>AI Front Desk</h1><p>Simulate a customer enquiry. The assistant uses the same inventory and rules shown in this workspace.</p></div><span class="page-badge"><span class="dot"></span> Chatbot active</span></div>
+            <div class="page-heading"><div><span class="eyebrow">CHATBOT / CUSTOMER CHANNEL</span><h1>AI Front Desk</h1><p>Simulate customer chat. Groq or Gemini writes every reply using read-only operator facts.</p></div><span class="page-badge"><span class="dot"></span> AI chat</span></div>
             <div class="frontdesk-grid">
               <section class="card chat"><header class="card-head"><div><h2>Customer conversation</h2><p>Chat preview · no WhatsApp messages are sent</p></div><div class="chat-actions"><span class="badge" id="identity-badge">New number</span><button class="ghost" id="new-chat" type="button">New chat</button></div></header><div class="chat-log" id="chat-log"></div><div class="chips" id="chips"></div><form class="composer" id="composer"><input id="chat-input" placeholder="Type as the customer…" autocomplete="off" aria-label="Customer message" /><button type="submit">Send</button></form></section>
-              <div class="frontdesk-side"><section class="card"><header class="card-head"><div><h2>Try a scenario</h2><p>Send one of these as the customer</p></div></header><div class="scripts" id="scripts"></div></section><section class="card assistant-note"><span class="note-icon">✦</span><h2>Connected to desk operations</h2><p>The assistant checks live seats and prices, applies safety rules, and sends unusual requests to human review with the conversation attached.</p><button class="text-button" type="button" data-view="review">Open human review ↗</button></section></div>
+              <div class="frontdesk-side"><section class="card"><header class="card-head"><div><h2>Try a scenario</h2><p>Send one of these as the customer</p></div></header><div class="scripts" id="scripts"></div></section><section class="card assistant-note"><span class="note-icon">✦</span><h2>Grounded AI replies</h2><p>The model can answer from operator facts. It cannot confirm bookings or change inventory; the desk handles those steps.</p><button class="text-button" type="button" data-view="review">Open human review ↗</button></section></div>
             </div>
           </section>
 
@@ -65,7 +65,7 @@
           </section>
 
           <section class="view" id="view-review" data-view-panel="review" hidden>
-            <div class="page-heading"><div><span class="eyebrow">DESK OWNERSHIP</span><h1>Human review</h1><p>Answer what the assistant cannot, and handle slot disruptions with context.</p></div><span class="page-badge" id="review-page-count">0 waiting</span></div>
+            <div class="page-heading"><div><span class="eyebrow">DESK OWNERSHIP</span><h1>Human review</h1><p>Handle judgment calls, guest follow-ups, and inventory disruptions.</p></div><span class="page-badge" id="review-page-count">0 waiting</span></div>
             <section class="card" id="queue-card" hidden><header class="card-head"><div><h2>Reschedule queue</h2><p>Cancelled slots and proposed guest notifications</p></div><span class="pill" id="queue-count"></span></header><div id="queue"></div></section>
             <section class="card"><header class="card-head"><div><h2>Unanswered questions</h2><p>Approved answers become available in future chats</p></div><span class="pill" id="question-count"></span></header><div id="questions"></div></section>
           </section>
@@ -89,10 +89,10 @@
           </section>
 
           <section class="view" id="view-settings" data-view-panel="settings" hidden>
-            <div class="page-heading"><div><span class="eyebrow">WORKSPACE CONFIGURATION</span><h1>Settings</h1><p>Choose how the customer chatbot writes trip ideas.</p></div></div>
+            <div class="page-heading"><div><span class="eyebrow">WORKSPACE CONFIGURATION</span><h1>Settings</h1><p>Connect a model to power every customer chat reply.</p></div></div>
             <section class="card ai-settings-card"><header class="card-head"><div><h2>Chatbot AI provider</h2><p>Keys stay on the server and are never sent back to this page.</p></div><span class="pill" id="ai-settings-status">Loading…</span></header>
               <form id="ai-settings-form" class="ai-settings-form">
-                <label for="ai-provider">Response mode</label><select id="ai-provider"><option value="rules">Rules-powered</option><option value="groq">Groq</option><option value="gemini">Gemini</option></select>
+                <label for="ai-provider">AI provider</label><select id="ai-provider"><option value="offline">AI disconnected</option><option value="groq">Groq</option><option value="gemini">Gemini</option></select>
                 <div id="ai-key-fields" hidden><label for="ai-api-key">API key <small id="ai-key-note"></small></label><input id="ai-api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste a new key to save it" /><label for="ai-model">Model ID <small>optional</small></label><input id="ai-model" type="text" spellcheck="false" placeholder="Use provider default" /><label class="ai-clear"><input id="ai-clear-key" type="checkbox" /> Remove saved key for this provider</label></div>
                 <p id="ai-storage-note" class="ai-settings-note"></p><p id="ai-settings-message" class="ai-settings-message" role="status" aria-live="polite"></p>
                 <div class="ai-settings-actions"><button class="btn primary" id="ai-settings-save" type="submit">Save chatbot settings</button><button class="btn" id="ai-settings-test" type="button">Test connection</button></div>

@@ -14,10 +14,10 @@ async function loadMode() {
     if (!response.ok) throw new Error('unavailable');
     const { mode } = await response.json();
     const live = mode === 'groq' || mode === 'gemini';
-    modeLabel.textContent = live ? `${mode === 'groq' ? 'Groq' : 'Gemini'} trip ideas configured` : 'Rules-powered demo';
+    modeLabel.textContent = live ? 'AI guide online · here for the adventure chat' : 'AI guide offline · ask the vendor to connect a model';
     modeLabel.classList.toggle('live', live);
   } catch {
-    modeLabel.textContent = 'Rules-powered demo';
+    modeLabel.textContent = 'AI guide offline · try again in a moment';
   }
 }
 
@@ -44,13 +44,13 @@ async function send(message) {
   busy = true;
   input.disabled = true;
   prompts.hidden = true;
-  log.insertAdjacentHTML('beforeend', `<div class="guide-message from-customer"><div>${esc(value)}</div></div><div class="guide-message from-guide pending"><div>Checking that for you…</div></div>`);
+  log.insertAdjacentHTML('beforeend', `<div class="guide-message from-customer"><div>${esc(value)}</div></div><div class="guide-message from-guide pending"><div>One sec, thinking…</div></div>`);
   log.scrollTop = log.scrollHeight;
   chips.innerHTML = '';
   try {
     const response = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, message: value }) });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'The guide is unavailable right now. Please try again.');
+    if (!response.ok) throw new Error(data.error || 'The AI guide is unavailable right now. Please try again.');
     sessionId = data.sessionId;
     render(data.messages, data.chips);
     showProfile(data.profile);

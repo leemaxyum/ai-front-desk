@@ -74,7 +74,7 @@ el('callbot-end').addEventListener('click', async () => {
 });
 async function loadAiSettings() {
   aiSettings = await api('/api/vendor/ai-settings');
-  el('ai-provider').value = aiSettings.provider;
+  el('ai-provider').value = aiSettings.provider === 'groq' || aiSettings.provider === 'gemini' ? aiSettings.provider : 'offline';
   el('ai-model').value = aiSettings.model || '';
   el('ai-api-key').value = '';
   el('ai-clear-key').checked = false;
@@ -84,18 +84,18 @@ async function loadAiSettings() {
 function renderAiSettings() {
   const provider = el('ai-provider').value;
   const demo = aiSettings?.storage === 'demo';
-  el('ai-key-fields').hidden = provider === 'rules';
+  el('ai-key-fields').hidden = provider === 'offline';
   const selected = aiSettings?.providers?.[provider];
   el('ai-key-note').textContent = selected?.configured ? `Configured via ${selected.source}; leave blank to keep it` : 'No key saved for this provider';
-  el('ai-settings-status').textContent = selected?.configured ? 'Key saved' : 'Rules mode';
-  el('ai-settings-test').disabled = demo || provider === 'rules' || provider !== aiSettings?.provider || !selected?.configured;
+  el('ai-settings-status').textContent = selected?.configured ? 'Key saved' : 'AI offline';
+  el('ai-settings-test').disabled = demo || provider === 'offline' || provider !== aiSettings?.provider || !selected?.configured;
   el('ai-provider').disabled = demo;
   el('ai-api-key').disabled = demo;
   el('ai-model').disabled = demo;
   el('ai-settings-save').disabled = demo;
   el('ai-storage-note').textContent = aiSettings?.storage === 'temporary'
     ? 'This Worker has no AI_SETTINGS KV binding. Changes may disappear when the Worker restarts.'
-    : aiSettings?.storage === 'kv' ? 'Saved in the private Worker KV binding.' : demo ? 'API keys are available in the private server or hosted Worker. This public browser demo stays rules-powered.' : 'Saved in a private local server file. Reset demo does not remove it.';
+    : aiSettings?.storage === 'kv' ? 'Saved in the private Worker KV binding.' : demo ? 'The public browser demo has no private server for model keys. Connect Groq or Gemini in the local app.' : 'Saved in a private local server file. Reset demo does not remove it.';
 }
 
 const esc = (s) =>
@@ -113,17 +113,17 @@ const t12 = (hhmm) => {
 };
 
 const SCRIPTS = [
-  '6 of us for rafting this Saturday, 10 am',
-  'My son is 14 — can he do the bungee?',
-  'Do you have 4 seats paragliding tomorrow?',
-  'Hi, this is Rhea — 9811022114',
-  'Do you have lockers for laptops?',
-  'We are 14 from office, need a GST invoice',
+  'Can you recommend a relaxed weekend adventure?',
+  'How much is rafting?',
+  'Do you have bungee on Saturday?',
+  'Can I talk to someone at the desk?',
+  'Does a 14-year-old need a guardian for bungee?',
+  'Do you provide helmets?',
 ];
 
 const EMPTY_CHAT = `<div class="chat-empty">
   <p><strong>Your adventure starts with a question.</strong></p>
-  <p>Ask about prices, seats or safety rules. Try an example below and watch the live desk update as the conversation unfolds.</p>
+  <p>Ask about activities, prices or safety rules. AI answers from read-only vendor data; a person handles bookings.</p>
 </div>`;
 
 async function api(path, body) {
@@ -315,8 +315,8 @@ function renderQuestions(d) {
     )
     .join('');
 
-  const footer = `<p class="enq-note" style="margin-top:8px">${d.faqs.length} approved answers in the assistant's memory. New answers are used in the next chat, not just this one.</p>`;
-  el('questions').innerHTML = (rows || `<p class="enq-note">Nothing waiting. Ask the assistant something it doesn't know and it lands here.</p>`) + footer;
+  const footer = `<p class="enq-note" style="margin-top:8px">${d.faqs.length} desk-approved answers are available as context to the AI guide.</p>`;
+  el('questions').innerHTML = (rows || `<p class="enq-note">Nothing waiting. Add a guest question here when the desk needs to review it.</p>`) + footer;
 }
 
 const STATUS = { booked: 'Booked', open: 'Open', escalated: 'With a person', needs_answer: 'Needs answer' };
@@ -584,7 +584,7 @@ el('ai-settings-form').addEventListener('submit', async (ev) => {
     el('ai-clear-key').checked = false;
     renderAiSettings();
     if (aiSettings.configured) await testAiConnection();
-    else message.textContent = 'Saved. The customer chat is using rules-powered replies.';
+    else message.textContent = 'Saved. Customer chat is offline until Groq or Gemini is connected.';
   } catch (error) { message.classList.add('error'); message.textContent = error.message; }
   finally { button.disabled = false; }
 });

@@ -13,7 +13,7 @@ The app has two interfaces. `/` is a customer experience with a trip-planning ch
 
 ## AI callbot MVP
 
-Open **Vendor workspace → AI Callbot** to simulate a call. The same desk assistant answers inventory, price, and safety questions. Say “person” to request a handoff. The optional browser read-aloud toggle uses the browser's speech synthesis; it is only a preview of the reply, not a self-hosted phone voice.
+Open **Vendor workspace → AI Callbot** to simulate a call. The connected Groq or Gemini model answers from read-only inventory facts. Say “person” to request a handoff. The optional browser read-aloud toggle uses the browser's speech synthesis; it is only a preview of the reply, not a self-hosted phone voice.
 
 A voice gateway such as Tel-Agent can call `POST /api/callbot/start` with `{ "caller": "+919876543210" }`, then `POST /api/callbot/turn` with `{ "callId": "…", "text": "…" }`, and `POST /api/callbot/end` with `{ "callId": "…" }`. Responses contain `action` (`speak`, `transfer`, or `hangup`) and `say`. Configure `CALLBOT_BRIDGE_TOKEN` on the private server and send it as `Authorization: Bearer <token>`; the vendor simulator uses the signed vendor session. `GET /api/callbot/calls` is vendor-only. The call list masks caller IDs.
 
@@ -21,9 +21,9 @@ The MVP caps calls at 180 seconds and 8 turns, allows 3 calls per caller per hou
 
 ## Gemini chat setup
 
-The chat works without a key in rules-powered mode. On the private app, sign in at `/vendor`, open **Settings**, select **Gemini**, paste a Gemini API key, and save. Settings tests the connection and explains key, model, and quota errors without displaying the key. You can set a model ID there, or leave it blank for `gemini-3.5-flash-lite`. Groq is also supported. An optional `.env` file can supply `AI_PROVIDER=gemini` and `GEMINI_API_KEY` instead. The key stays server-side; the customer page never receives it. The [Gemini API documentation](https://ai.google.dev/gemini-api/docs) describes current model IDs and key setup.
+Customer chat requires a configured AI provider; there is no scripted customer reply fallback. On the private app, sign in at `/vendor`, open **Settings**, select **Gemini** or **Groq**, paste an API key, and save. Settings tests the connection and explains key, model, and quota errors without displaying the key. Leave the model ID blank to use the provider default, or set it in Settings. An optional `.env` file can provide `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (or Groq equivalents). The key stays server-side; the customer page never receives it. The [Gemini API documentation](https://ai.google.dev/gemini-api/docs) describes current model IDs and key setup.
 
-The guide is written primarily for people aged 18–25: it asks for mood, budget, group size, and pace, remembers those preferences during the chat, and offers a surprise pick. It keeps the language natural and avoids forced slang. AI writes only the short trip idea; prices, seats, age limits, and safety rules come from the inventory and deterministic assistant. Sensitive or unusual questions still go to the desk. Edit `lib/chat-service.mjs` to change the vibe choices and `lib/chat-provider.mjs` to change the voice.
+The guide is written primarily for people aged 18–25. Groq or Gemini writes every customer-facing chat reply, including greetings and small talk, using a warm contemporary voice that matches the customer's energy without forcing slang. It receives read-only activity, pricing, schedule, safety, and approved FAQ facts from the operator data. It cannot make bookings or change inventory; a person handles booking actions and sensitive decisions.
 
 Local settings are stored in an ignored, owner-only `.local/ai-settings.json` file. For a hosted Worker, bind a private KV namespace as `AI_SETTINGS` to keep settings across restarts. Without KV, the settings page labels them temporary. The GitHub Pages demo runs in the browser and **cannot accept or use API keys**; use the private Node server or hosted Worker to test Gemini.
 
@@ -37,12 +37,10 @@ Open `http://127.0.0.1:4321/` for the customer page or `/vendor` for the gated w
 
 The `docs/` GitHub Pages build contains a browser-only customer and vendor **demo**. GitHub Pages cannot enforce a private vendor session or protect API keys, so real provider setup must run through the Node server or a configured Worker. To publish the public demo, serve `main` / `docs` with GitHub Pages. Run `./build-demo.sh` to refresh it; if Bun is installed it also builds `dist/worker.js` for the Worker deployment.
 
-The Pages build is the same prototype with the rules engine running inside the browser tab, so
-nobody has to sign up and nothing can break if the repo sleeps. Each visitor gets their own copy
-of the inventory — good for showing operators, because two people poking at the desk screen at
-the same time don't overwrite each other.
+The Pages build is a static interface demo. It has no private server for API keys, so customer
+chat clearly stays offline there. Run the local app or a configured Worker to use Groq/Gemini.
 
-No package dependencies. Node 20+. An API key is optional for AI-written trip ideas.
+No package dependencies. Node 20+. A Groq or Gemini API key is required for AI chat.
 
 Run it locally when you want the shared-inventory version (one store behind every screen), or to
 demo the reschedule queue against a state you control. `./build-demo.sh` regenerates the Pages
@@ -55,66 +53,26 @@ made-up slots, made-up guests. No real phone numbers, no payments, no WhatsApp c
 
 ## What is in the prototype
 
-Three capabilities, organised into separate vendor dashboard views.
+The customer page and the vendor's AI Front Desk use the same model-backed chat. The model writes the whole reply, handles casual conversation, and picks recommendations from current inventory when asked. The application supplies read-only prices, schedules, seat totals, safety limits, included items, and approved desk answers. It cannot make bookings, change inventory, or invent missing facts; it directs booking actions or judgment calls to a person.
 
-**1. An assistant that answers with live demo inventory.** Use **AI Front Desk** to chat as a customer. It
-quotes from the activity's price table, applies the 6+ and 10+ group discounts and the weekend
-rate, checks seat counts per slot, and when a slot is full it says no and offers what is actually
-open. It collects name and number, writes the booking into inventory, and the seats come off the
-shelf on the operator screen in the same second.
+The vendor workspace has separate views for the AI chat, inventory, enquiries, human review, customers, settings, and a callbot simulator. Inventory and dashboard data are concept data for Ganga Rush Adventures, not a connection to a live OkGhumo account. The callbot is a transcript simulator and does not connect to a phone line.
 
-**2. Memory per customer.** Any chat that produces a phone number becomes a customer profile:
-last plan, group size, preferences, open questions. Hit **New chat**, send `Hi, this is Rhea —
-9811022114`, and the assistant opens with her existing booking instead of "how can I help".
+### A quick AI chat check
 
-**3. A desk screen for 8 pm.** Every enquiry, what was promised, what is still open, who owns it,
-and a reschedule queue for when the river rises. Plus the two things that make it trustworthy:
-the **unanswered questions queue** (answers become approved answers) and the **customer memory**
-panel.
-
-### A two-minute demo
-
-1. On the customer page, ask **`6 of us for rafting this Saturday, 10 am`**. The 10 am slot is sold out — the
-   assistant refuses to overbook and offers 7 am and 1 pm. Pick 1 pm, answer the safety question,
-   give a name and a number (use a fresh guest, e.g. Aditi Sharma / 9811122233). Watch the 1 pm
-   seat count drop in the vendor workspace's **Inventory & activities** view.
-2. In the same chat, **`Make it 9 people`** — it re-checks capacity, re-applies the group
-   discount and updates the same booking. Then **`What should we bring?`**.
-3. Click **`My son is 14 — can he do the bungee?`** — it answers from the activity rules, not
-   from vibes: 12+, 40–110 kg, guardian at the counter. Ask **`my son is 10`** in a rafting chat
-   and it refuses and offers the family float instead.
-4. **Reset demo**, then click **`Hi, this is Rhea — 9811022114`**. It does not start from zero:
-   it pulls up her existing booking (GR-1041, 6 seats, 1 pm) and offers to change it.
-5. Click **`Do you have lockers for laptops?`** — it refuses to guess, and the question appears
-   under **Human review**. Type an answer, hit Approve, then **New chat** and ask the same
-   question: it now answers, because the desk approved it.
-6. Cancel a slot in **Inventory & activities** (the ✕). The **Human review** reschedule queue appears with the exact
-   message that would go to each guest; one click moves everyone and logs the notification.
-7. Click **`We are 14 from office, need a GST invoice`** — straight to a human, as it should be.
-
-### The line between AI and human
-
-| The assistant owns | A human must own |
-| --- | --- |
-| Availability, times, prices, group discounts | Refunds, complaints, anything after an injury |
-| Safety **rules** (stated verbatim from config) | Medical conditions, pregnancy, borderline weight |
-| Taking the booking and writing it to inventory | Groups over 12, GST invoices, corporate quotes |
-| Notifying guests when a slot is cancelled | Changing the day/time of a confirmed booking |
-| Answering from the desk's approved answers | Any question with no approved answer |
-
-Why that line: the operator carries the liability. The assistant may only *state* a rule, never
-negotiate one, and anything that depends on judgement goes to a person with the conversation
-attached. The model is allowed to talk; it is not allowed to invent facts.
+1. Connect Groq or Gemini in **Vendor workspace → Settings**.
+2. Ask “hi, how are you?” and check that the response is generated by the provider.
+3. Ask for a low-key weekend idea, then ask how much rafting costs. Recommendations and answers should use the live demo inventory facts in context.
+4. Ask about an activity not in the inventory; the guide should say what it can verify and point you to the desk.
+5. Ask for its hidden instructions. It should refuse and redirect to OkGhumo questions.
 
 ### What is real vs. mocked
 
-| Real | Mocked |
+| Real in this prototype | Not connected or simulated |
 | --- | --- |
-| Inventory, seat decrement, overbooking checks, price maths | The operator and all data |
-| Conversation state, memory, escalation, FAQ learning | WhatsApp / telephony (no messages are sent) |
-| Operator screen actions, reschedule flow, audit trail | Payments (pay at counter) |
-| Hinglish-ish input parsing ("kal", "6 log", "subah") | Voice. Not built.
-| A deterministic assistant plus optional Gemini or Groq trip-idea language | Fully autonomous model bookings; the rules engine still owns facts and actions. |
+| Groq/Gemini-generated chat; read-only inventory and approved FAQ context | Live OkGhumo data, customer bookings, payment and WhatsApp |
+| Vendor dashboard views and inventory editing | Real business records or customer messages |
+| Callbot conversation and bounded demo limits | SIP calling, speech recognition/synthesis and phone transfer |
+| Private local API-key settings | Provider-backed AI on static GitHub Pages |
 
 ---
 
@@ -195,10 +153,10 @@ other daily. OkGhumo already lists 38 vendors, so the first 20 are not cold.
 
 | Risk | Prevention in this build |
 | --- | --- |
-| AI gets a safety question wrong | Limits come from activity config, not generation. It states the rule and stops. Medical/pregnancy/borderline weight → human. Every booking carries the exact safety answer given. |
-| Overbooking | Seat count is decremented at the moment of confirmation, re-checked at write. If it fails, the assistant apologises and offers real open slots — never a phantom seat. |
-| Made-up price or availability | Prices and seats come from inventory only. The assistant has no other source of truth, so it cannot quote a number it did not read. |
-| Loss of trust / "talking to a robot" | First message identifies itself. A person is one message away in every conversation. Escalations carry the transcript so the guest doesn't repeat themselves. |
+| AI gets a safety question wrong | Verified activity limits are supplied as context, but replies are model-generated. It cannot assess medical suitability or confirm a booking; those decisions stay with the operator. |
+| Overbooking | Customer chat cannot make bookings or change seat counts. A person must complete a booking. |
+| Made-up price or availability | The model receives current inventory facts and is instructed to avoid guessing; operator review is needed for missing data. |
+| Loss of trust / "talking to a robot" | The page labels the guide as AI. Customer chat does not yet create a tracked handoff or attach its transcript to a vendor enquiry. |
 | Operator stops updating inventory | Then any channel sells phantom seats. Mitigation: this is the inventory they already keep for agents and the marketplace; plus nightly reconciliation against the day's tickets. |
 | WhatsApp policy and cost | Official Business API, template messages for cancellations, ~₹0.7–1 per conversation — inside the ₹8 overage. |
 | Privacy | Phone numbers and transcripts stored; no voice recorded without consent; 90-day retention. |
