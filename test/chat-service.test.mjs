@@ -54,6 +54,23 @@ test('Groq generates only the intro while prices and seats stay rule-driven', as
   assert.ok(!JSON.stringify(request.options.body).includes('test-key'));
 });
 
+test('natural weekend planning reaches Groq while fact and booking intents stay rule-based', async () => {
+  const seen = [];
+  const env = { AI_PROVIDER: 'groq', GROQ_API_KEY: 'test-key' };
+  const { chat, session } = setup(env, async (_url, options) => {
+    seen.push(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'A relaxed river day with your friends could be a nice reset. Would you rather keep it calm or add more action?' } }] }), { status: 200 });
+  });
+  const answer = await chat.reply(session, 'I want a chill weekend plan with friends');
+  assert.equal(answer.engine, 'groq');
+  assert.match(answer.messages.at(-1).text, /relaxed river day/);
+  assert.match(seen[0], /weekend plan with friends/i);
+  const facts = await chat.reply(session, 'How much is rafting?');
+  assert.equal(facts.engine, 'rules');
+  assert.match(facts.messages.at(-1).text, /₹/);
+  assert.equal(seen.length, 1);
+});
+
 test('Gemini payload is server-side and unsafe model claims fall back to curated text', async () => {
   const env = { AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'test-gemini-key', GEMINI_MODEL: 'gemini-3.5-flash-lite' };
   assert.equal(providerConfig(env).provider, 'gemini');
