@@ -22,7 +22,7 @@
           <button type="button" class="nav-link" data-view="customers"><span class="nav-icon">◉</span>Customers</button>
           <button type="button" class="nav-link" data-view="settings"><span class="nav-icon">⚙</span>Settings</button>
           <span class="nav-label nav-label-addons">ADDONS</span>
-          <button type="button" class="nav-link" data-view="callbot"><span class="nav-icon">◖</span>AI Callbot <span class="nav-soon">Soon</span></button>
+          <button type="button" class="nav-link" data-view="callbot"><span class="nav-icon">◖</span>AI Callbot <span class="nav-soon">MVP</span></button>
         </nav>
         <div class="sidebar-footer"><span class="footer-dot"></span> Concept workspace <small>Prototype data · customer AI optional</small><a href="/">View customer page ↗</a></div>
       </aside>
@@ -76,8 +76,16 @@
           </section>
 
           <section class="view" id="view-callbot" data-view-panel="callbot" hidden>
-            <div class="page-heading"><div><span class="eyebrow">FUTURE ADDON</span><h1>AI Callbot</h1><p>A planned voice channel for missed calls and busy desk hours.</p></div><span class="page-badge planned">Planned</span></div>
-            <section class="card callbot-panel"><span class="callbot-icon">◖</span><h2>Calls will join the same front desk</h2><p>The future callbot would use the same activity rules and live inventory as the chatbot, then pass uncertain or sensitive requests to a person. This prototype does not receive, place, or record calls.</p><div class="callbot-steps"><span>01 <strong>Answer routine questions</strong></span><span>02 <strong>Check live seats</strong></span><span>03 <strong>Hand off with context</strong></span></div><button class="btn" type="button" data-view="frontdesk">Explore the chatbot instead ↗</button></section>
+            <div class="page-heading"><div><span class="eyebrow">VOICE CHANNEL LAB</span><h1>AI Callbot</h1><p>Test the phone conversation and its limits before connecting a SIP line.</p></div><span class="page-badge"><span class="dot"></span> Call flow MVP</span></div>
+            <div class="callbot-grid">
+              <section class="card callbot-panel"><header class="card-head"><div><h2>Call simulator</h2><p>Typed speech transcripts use the same live inventory and desk rules as chat.</p></div><span class="pill" id="callbot-status">Ready</span></header>
+                <div class="callbot-controls"><button class="btn primary" id="callbot-start" type="button">Start test call</button><button class="btn" id="callbot-end" type="button" disabled>End call</button><label><input id="callbot-speak" type="checkbox" /> Read replies aloud</label></div>
+                <div class="callbot-transcript" id="callbot-transcript" aria-live="polite"><p>Start a call, then ask about prices, seats or safety. Say “person” to test a handoff.</p></div>
+                <form class="composer" id="callbot-form"><input id="callbot-input" maxlength="300" placeholder="Type what the caller said…" aria-label="Caller speech transcript" disabled /><button id="callbot-send" type="submit" disabled>Send</button></form>
+                <p class="ai-settings-note" id="callbot-message" role="status"></p>
+              </section>
+              <section class="card callbot-recent"><header class="card-head"><div><h2>Recent calls</h2><p>Last 30 calls in this running demo</p></div></header><div id="callbot-metrics" class="callbot-metrics"></div><div id="callbot-calls"></div><p class="ai-settings-note">₹9/min is a comparison baseline, not this system's measured cost. Calls are held in memory for the demo. A real SIP number, speech recognition, voice synthesis, and transfer destination must be configured in the phone gateway.</p></section>
+            </div>
           </section>
 
           <section class="view" id="view-settings" data-view-panel="settings" hidden>

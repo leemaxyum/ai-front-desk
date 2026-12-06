@@ -4,6 +4,7 @@
 import { createStore, todayISO, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
 import { createChatService } from './lib/chat-service.mjs';
+import { createCallbot } from './lib/callbot.mjs';
 import { testProviderConnection } from './lib/chat-provider.mjs';
 import { effectiveEnv, settingsStatus, updateSettings } from './lib/ai-settings.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
@@ -12,6 +13,8 @@ import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } 
 // its clock is usable, so creating the desk there froze the calendar at 1970.
 let store = null;
 let assistant = null;
+let callbot = null;
+let callbotEnv = {};
 const loginAttempts = new Map();
 let temporaryAiSettings = {};
 
@@ -24,6 +27,7 @@ function desk() {
   if (!store) {
     store = createStore();
     assistant = createAssistant(store);
+    callbot = createCallbot({ store, assistant, chatService: () => createChatService({ store, assistant, env: callbotEnv }) });
   }
   return store;
 }
@@ -131,6 +135,9 @@ export default {
         (headerToken
           ? await hasVendorSession(`okghumo_vendor=${headerToken}`, env.VENDOR_SESSION_SECRET)
           : false);
+      const callbotPath = path.startsWith('/api/callbot/');
+      const bridgeToken = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
+      const bridge = callbotPath && !env.DEMO_MODE && env.CALLBOT_BRIDGE_TOKEN && await passwordMatches(bridgeToken, env.CALLBOT_BRIDGE_TOKEN);
       if (path === '/api/vendor/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie(true) });
       if (path === '/vendor' || path === '/vendor.html') {
         if (!vendor) return Response.redirect(new URL('/vendor-login', url), 302);
@@ -140,7 +147,19 @@ export default {
         if (vendor) return Response.redirect(new URL('/vendor', url), 302);
         return env.ASSETS.fetch(new Request(new URL('/vendor-login', url), request));
       }
-      if (path.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(path) && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
+      if (path.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(path) && !vendor && !bridge) return json({ error: 'Vendor sign-in required' }, 401);
+      if (callbotPath && method === 'POST') {
+        const origin = request.headers.get('origin');
+        if (origin && new URL(origin).origin !== url.origin) return json({ error: 'Invalid request origin' }, 403);
+        callbotEnv = effectiveEnv(env.DEMO_MODE ? {} : env, await aiSettingsFor(env));
+        const body = await readBody(request);
+        const result = path === '/api/callbot/start' ? callbot.start(body)
+          : path === '/api/callbot/turn' ? await callbot.turn(body)
+          : path === '/api/callbot/end' ? callbot.end(body)
+          : { error: 'Not found', status: 404 };
+        return json(result, result.status || 200);
+      }
+      if (path === '/api/callbot/calls' && method === 'GET') return vendor ? json(callbot.list()) : json({ error: 'Vendor sign-in required' }, 403);
       if (path === '/api/vendor/ai-settings' && method === 'GET') {
         return json(settingsStatus(env.DEMO_MODE ? {} : env, await aiSettingsFor(env), env.DEMO_MODE ? 'demo' : env.AI_SETTINGS ? 'kv' : 'temporary'));
       }
@@ -214,6 +233,7 @@ export default {
       if (path === '/api/reset' && method === 'POST') {
         store = createStore();
         assistant = createAssistant(store);
+        callbot = createCallbot({ store, assistant, chatService: () => createChatService({ store, assistant, env: callbotEnv }) });
         return json({ ok: true, state: state(todayISO()) });
       }
 

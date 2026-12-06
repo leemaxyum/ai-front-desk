@@ -515,13 +515,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .answered { background: #eaf6ed; color: #28784c; }
 .status.booked { background: #eaf6ed; color: #28784c; }
 
-.callbot-panel { max-width: 850px; min-height: 440px; padding: 42px; background: radial-gradient(500px 330px at 90% 5%, #ffece8, transparent), #fff; }
+.callbot-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr); gap: 16px; align-items: start; }
+.callbot-panel { padding: 26px; background: radial-gradient(500px 330px at 90% 5%, #ffece8, transparent), #fff; }
+.callbot-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 22px 0; }
+.callbot-controls label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.callbot-transcript { min-height: 240px; max-height: 420px; overflow: auto; padding: 18px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: #faf9f7; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.callbot-line { max-width: 85%; margin: 0 0 14px; padding: 11px 14px; background: white; border-radius: 12px; border: 1px solid var(--line); }
+.callbot-line.caller { margin-left: auto; background: #fff0ed; border-color: #f1d3ce; }
+.callbot-line strong { display: block; color: var(--ink); font-size: 11px; margin-bottom: 4px; }
+.callbot-line p { margin: 0; white-space: normal; }
+.callbot-call { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.callbot-call span { color: var(--muted); text-align: right; }
+.callbot-recent { padding: 24px; }
+.callbot-metrics { display: grid; gap: 3px; padding: 12px; margin-bottom: 8px; border-radius: 9px; background: #fff0ed; font-size: 12px; }
+.callbot-metrics span { color: var(--muted); }
 .callbot-icon { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; color: var(--teal); background: #fff0ed; font-size: 35px; margin-bottom: 24px; }
 .callbot-panel h2 { font-size: 24px; letter-spacing: -.03em; margin-bottom: 10px; }
 .callbot-panel p { max-width: 580px; color: var(--muted); line-height: 1.7; }
 .callbot-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 29px 0; }
 .callbot-steps span { color: var(--teal); border: 1px solid #f1d3ce; background: #fffbfa; border-radius: 9px; padding: 12px; font-size: 10px; font-weight: 850; }
 .callbot-steps strong { display: block; color: var(--ink); font-size: 11px; margin-top: 5px; }
+@media (max-width: 900px) { .callbot-grid { grid-template-columns: 1fr; } }
 
 .ai-settings-card { max-width: 760px; }
 .ai-settings-form { display: grid; gap: 10px; max-width: 520px; padding-top: 10px; }

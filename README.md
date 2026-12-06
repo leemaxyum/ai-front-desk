@@ -9,7 +9,15 @@ A working prototype for **OkGhumo**, built around one decision:
 > live seat stock, and hand anything unsafe or unusual to the desk with the context attached.
 > They'd pay because one recovered group of six covers a month.**
 
-The app has two interfaces. `/` is a customer experience with a trip-planning chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, Customers, and Settings. AI Callbot is shown as a planned addon; it does not place or receive calls.
+The app has two interfaces. `/` is a customer experience with a trip-planning chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, Customers, Settings, and a callbot simulator. The callbot accepts speech transcripts and returns actions for a voice gateway; this repo does not itself answer a SIP line.
+
+## AI callbot MVP
+
+Open **Vendor workspace → AI Callbot** to simulate a call. The same desk assistant answers inventory, price, and safety questions. Say “person” to request a handoff. The optional browser read-aloud toggle uses the browser's speech synthesis; it is only a preview of the reply, not a self-hosted phone voice.
+
+A voice gateway such as Tel-Agent can call `POST /api/callbot/start` with `{ "caller": "+919876543210" }`, then `POST /api/callbot/turn` with `{ "callId": "…", "text": "…" }`, and `POST /api/callbot/end` with `{ "callId": "…" }`. Responses contain `action` (`speak`, `transfer`, or `hangup`) and `say`. Configure `CALLBOT_BRIDGE_TOKEN` on the private server and send it as `Authorization: Bearer <token>`; the vendor simulator uses the signed vendor session. `GET /api/callbot/calls` is vendor-only. The call list masks caller IDs.
+
+The MVP caps calls at 180 seconds and 8 turns, allows 3 calls per caller per hour, and limits concurrent calls to 5. These in-memory limits reset on restart and are per Worker isolate, so a production deployment needs shared storage or gateway-side limits. The gateway must perform SIP routing, speech recognition, speech synthesis, real transfer or hangup, and any recording notice. No live number or Tel-Agent deployment is included here. Tel-Agent's [README](https://github.com/Dpro-at/Tel-Agent) describes the phone channel on `main`, while its [v0.1.0 release notes](https://github.com/Dpro-at/Tel-Agent/releases) say phone was not included in that tag. Verify the exact build before a phone demo. Its README describes local Ollama, Whisper, and Piper support as a later v1.1 step, so the callbot cost claim needs a measured SIP, server, speech, and model pilot.
 
 ## Gemini chat setup
 

@@ -4,6 +4,74 @@ const state = { data: null, date: null, sessionId: null, busy: false, view: 'ove
 const VIEWS = new Set(['overview', 'frontdesk', 'inventory', 'enquiries', 'review', 'customers', 'callbot', 'settings']);
 
 let aiSettings = null;
+let activeCallId = null;
+let callbotBusy = false;
+
+function voiceReply(text) {
+  if (!el('callbot-speak').checked || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text.replace(/[✦·]/g, ' '));
+  utterance.rate = 1.05;
+  speechSynthesis.speak(utterance);
+}
+
+function callbotLine(role, text) {
+  const log = el('callbot-transcript');
+  log.insertAdjacentHTML('beforeend', `<div class="callbot-line ${role}"><strong>${role === 'caller' ? 'Caller' : 'OkGhumo'}</strong><p>${esc(text).replace(/\n/g, '<br>')}</p></div>`);
+  log.scrollTop = log.scrollHeight;
+}
+
+function callbotState(status) {
+  el('callbot-status').textContent = status;
+  el('callbot-start').disabled = Boolean(activeCallId) || callbotBusy;
+  el('callbot-end').disabled = !activeCallId || callbotBusy;
+  el('callbot-input').disabled = !activeCallId || callbotBusy;
+  el('callbot-send').disabled = !activeCallId || callbotBusy;
+}
+
+async function loadCalls() {
+  const data = await api('/api/callbot/calls');
+  el('callbot-metrics').innerHTML = `<strong>${data.metrics.calls} calls</strong><span>${data.metrics.seconds}s simulated · ₹${data.metrics.hostedComparisonRupees.toFixed(2)} at ₹9/min</span>`;
+  el('callbot-calls').innerHTML = data.calls.length ? data.calls.map((call) =>
+    `<div class="callbot-call"><strong>${esc(call.caller)}</strong><span>${esc(call.status)} · ${call.seconds}s · ${call.turns} turns</span></div>`).join('') : '<p class="ai-settings-note">No calls yet. Start a test call to see the flow.</p>';
+}
+
+el('callbot-start').addEventListener('click', async () => {
+  callbotBusy = true; callbotState('Starting…'); el('callbot-message').textContent = '';
+  try {
+    const result = await api('/api/callbot/start', { caller: 'demo' });
+    if (!result.accepted) { el('callbot-message').textContent = result.say; return; }
+    activeCallId = result.call.id;
+    el('callbot-transcript').innerHTML = '';
+    callbotLine('assistant', result.say); voiceReply(result.say);
+    await loadCalls();
+  } catch (error) { el('callbot-message').textContent = error.message; }
+  finally { callbotBusy = false; callbotState(activeCallId ? 'In call' : 'Ready'); }
+});
+
+el('callbot-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const text = el('callbot-input').value.trim();
+  if (!activeCallId || !text || callbotBusy) return;
+  callbotBusy = true; callbotState('Thinking…');
+  el('callbot-input').value = '';
+  callbotLine('caller', text);
+  try {
+    const result = await api('/api/callbot/turn', { callId: activeCallId, text });
+    callbotLine('assistant', result.say); voiceReply(result.say);
+    if (result.action !== 'speak') { activeCallId = null; el('callbot-message').textContent = result.action === 'transfer' ? 'Handoff requested. Connect a SIP gateway to perform a live transfer.' : 'Call ended at its cost limit.'; }
+    await loadCalls();
+  } catch (error) { el('callbot-message').textContent = error.message; }
+  finally { callbotBusy = false; callbotState(activeCallId ? 'In call' : 'Ready'); }
+});
+
+el('callbot-end').addEventListener('click', async () => {
+  if (!activeCallId) return;
+  callbotBusy = true;
+  try { await api('/api/callbot/end', { callId: activeCallId }); activeCallId = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); await loadCalls(); }
+  catch (error) { el('callbot-message').textContent = error.message; }
+  finally { callbotBusy = false; callbotState(activeCallId ? 'In call' : 'Ready'); }
+});
 async function loadAiSettings() {
   aiSettings = await api('/api/vendor/ai-settings');
   el('ai-provider').value = aiSettings.provider;
@@ -376,6 +444,8 @@ async function resetDemo() {
   const res = await api('/api/reset', {});
   state.sessionId = null;
   state.busy = false;
+  activeCallId = null;
+  callbotState('Ready');
   el('chat-log').innerHTML = EMPTY_CHAT;
   renderChips([]);
   const badge = el('identity-badge');
@@ -405,6 +475,7 @@ function showView(view, updateHash = true) {
     else button.removeAttribute('aria-current');
   });
   if (updateHash && location.hash !== `#${view}`) history.pushState(null, '', `#${view}`);
+  if (view === 'callbot') loadCalls().catch((error) => { el('callbot-message').textContent = error.message; });
   window.scrollTo(0, 0);
 }
 

@@ -89,3 +89,19 @@ test('browser demo refuses API keys even for a signed demo vendor', async () => 
   const meta = await (await worker.fetch(request('/api/chat/meta'), demoEnv)).json();
   assert.equal(meta.mode, 'demo');
 });
+
+test('callbot bridge requires its token and vendor-only call history stays private', async () => {
+  const bridgeEnv = { ...env, CALLBOT_BRIDGE_TOKEN: 'long-test-bridge-token' };
+  const body = JSON.stringify({ caller: '+919876543210' });
+  assert.equal((await worker.fetch(request('/api/callbot/start', { method: 'POST', body }), bridgeEnv)).status, 401);
+  const headers = { authorization: 'Bearer long-test-bridge-token' };
+  const start = await worker.fetch(request('/api/callbot/start', { method: 'POST', headers, body }), bridgeEnv);
+  assert.equal(start.status, 200);
+  const call = (await start.json()).call;
+  assert.equal(call.caller, 'Caller ••••3210');
+  const turn = await worker.fetch(request('/api/callbot/turn', { method: 'POST', headers, body: JSON.stringify({ callId: call.id, text: 'How much is rafting?' }) }), bridgeEnv);
+  assert.equal((await turn.json()).action, 'speak');
+  assert.equal((await worker.fetch(request('/api/callbot/calls', { headers }), bridgeEnv)).status, 403);
+  const demoEnv = { ...bridgeEnv, DEMO_MODE: true };
+  assert.equal((await worker.fetch(request('/api/callbot/start', { method: 'POST', headers, body }), demoEnv)).status, 401);
+});
