@@ -1,7 +1,34 @@
 const el = (id) => document.getElementById(id);
 
 const state = { data: null, date: null, sessionId: null, busy: false, view: 'overview' };
-const VIEWS = new Set(['overview', 'frontdesk', 'inventory', 'enquiries', 'review', 'customers', 'callbot']);
+const VIEWS = new Set(['overview', 'frontdesk', 'inventory', 'enquiries', 'review', 'customers', 'callbot', 'settings']);
+
+let aiSettings = null;
+async function loadAiSettings() {
+  aiSettings = await api('/api/vendor/ai-settings');
+  el('ai-provider').value = aiSettings.provider;
+  el('ai-model').value = aiSettings.model || '';
+  el('ai-api-key').value = '';
+  el('ai-clear-key').checked = false;
+  renderAiSettings();
+}
+
+function renderAiSettings() {
+  const provider = el('ai-provider').value;
+  const demo = aiSettings?.storage === 'demo';
+  el('ai-key-fields').hidden = provider === 'rules';
+  const selected = aiSettings?.providers?.[provider];
+  el('ai-key-note').textContent = selected?.configured ? `Configured via ${selected.source}; leave blank to keep it` : 'No key saved for this provider';
+  el('ai-settings-status').textContent = selected?.configured ? 'Key saved' : 'Rules mode';
+  el('ai-settings-test').disabled = demo || provider === 'rules' || provider !== aiSettings?.provider || !selected?.configured;
+  el('ai-provider').disabled = demo;
+  el('ai-api-key').disabled = demo;
+  el('ai-model').disabled = demo;
+  el('ai-settings-save').disabled = demo;
+  el('ai-storage-note').textContent = aiSettings?.storage === 'temporary'
+    ? 'This Worker has no AI_SETTINGS KV binding. Changes may disappear when the Worker restarts.'
+    : aiSettings?.storage === 'kv' ? 'Saved in the private Worker KV binding.' : demo ? 'API keys are available in the private server or hosted Worker. This public browser demo stays rules-powered.' : 'Saved in a private local server file. Reset demo does not remove it.';
+}
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -446,9 +473,55 @@ el('new-chat').addEventListener('click', () => {
   el('chat-input').focus();
 });
 
+el('ai-provider').addEventListener('change', () => {
+  el('ai-api-key').value = '';
+  el('ai-model').value = aiSettings?.providers?.[el('ai-provider').value]?.model || '';
+  el('ai-clear-key').checked = false;
+  renderAiSettings();
+});
+async function testAiConnection() {
+  const button = el('ai-settings-test');
+  const message = el('ai-settings-message');
+  button.disabled = true;
+  message.classList.remove('error');
+  message.textContent = 'Checking the provider…';
+  try {
+    const result = await api('/api/vendor/ai-settings/test', {});
+    message.classList.toggle('error', !result.ok);
+    message.textContent = result.ok ? `Connected to ${result.provider === 'groq' ? 'Groq' : 'Gemini'} (${result.model}).` : result.error;
+  } catch (error) {
+    message.classList.add('error');
+    message.textContent = error.message;
+  } finally { renderAiSettings(); }
+}
+el('ai-settings-test').addEventListener('click', testAiConnection);
+el('ai-settings-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const button = el('ai-settings-save');
+  const message = el('ai-settings-message');
+  button.disabled = true;
+  message.classList.remove('error');
+  message.textContent = 'Saving…';
+  try {
+    aiSettings = await api('/api/vendor/ai-settings', {
+      provider: el('ai-provider').value,
+      apiKey: el('ai-api-key').value,
+      model: el('ai-model').value.trim(),
+      clearKey: el('ai-clear-key').checked,
+    });
+    el('ai-api-key').value = '';
+    el('ai-clear-key').checked = false;
+    renderAiSettings();
+    if (aiSettings.configured) await testAiConnection();
+    else message.textContent = 'Saved. The customer chat is using rules-powered replies.';
+  } catch (error) { message.classList.add('error'); message.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
 renderScripts();
 renderChat([], []);
 showView(location.hash.slice(1), false);
 window.addEventListener('hashchange', () => showView(location.hash.slice(1), false));
 window.addEventListener('popstate', () => showView(location.hash.slice(1), false));
 load().catch((err) => console.error(err));
+loadAiSettings().catch((err) => { el('ai-settings-message').textContent = err.message; });

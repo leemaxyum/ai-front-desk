@@ -20,18 +20,19 @@
       <section class="customer-hero" aria-labelledby="hero-title">
         <div class="hero-photo">
           <div class="hero-shade"></div>
-          <div class="hero-copy"><span class="hero-kicker"><span class="sparkle">✦</span> DISCOVER RISHIKESH</span><h1 id="hero-title">Adventure starts<br />with a question.</h1><p>Raft the Ganges, take the leap, or find a gentler way to explore. Tell our AI guide what you have in mind.</p><div class="hero-actions"><a class="cta cta-light" href="#chat">Plan with our AI guide <span>↗</span></a><a class="cta cta-outline" href="#activities">Explore activities</a></div></div>
+          <div class="hero-copy"><span class="hero-kicker"><span class="sparkle">✦</span> DISCOVER RISHIKESH</span><h1 id="hero-title">Adventure starts<br />with a question.</h1><p>Plan a budget day, a solo reset, or a full squad adventure. Tell our guide the mood and we’ll find a place to start.</p><div class="hero-actions"><a class="cta cta-light" href="#chat">Plan with our AI guide <span>↗</span></a><a class="cta cta-outline" href="#activities">Explore activities</a></div></div>
           <div class="hero-caption"><span class="caption-dot"></span> Rishikesh, Uttarakhand <span>•</span> Ganga Rush Adventures</div>
         </div>
 
         <section class="guide-card" id="chat" aria-labelledby="chat-title">
           <div class="guide-head"><div class="guide-mark">✦</div><div><span class="guide-eyebrow">YOUR ADVENTURE ASSISTANT</span><h2 id="chat-title">Ask OkGhumo</h2></div><span class="online-dot" title="Ready to chat"></span></div>
-          <div class="guide-intro"><strong>Hi! Where would you like to start?</strong><p>I can help with prices, available seats, safety rules and booking questions for our Rishikesh activities.</p></div>
+          <div class="guide-intro"><strong>Your trip, your vibe.</strong><p>Tell me your budget, your squad size, or the kind of rush you want. I can match an activity and check live demo seats.</p></div>
+          <div class="guide-mode" id="guide-mode">Checking guide mode…</div><div class="profile-pill" id="profile-pill" hidden></div>
           <div class="customer-chat-log" id="customer-chat-log" role="log" aria-live="polite"></div>
           <div class="customer-chips" id="customer-chips"></div>
-          <div class="guide-prompts" id="guide-prompts"><button type="button" data-prompt="What rafting trips are available this Saturday?">Rafting this Saturday ↗</button><button type="button" data-prompt="My son is 14 — can he do the bungee?">Bungee age rules ↗</button><button type="button" data-prompt="Do you have 4 seats paragliding tomorrow?">Paragliding seats ↗</button></div>
-          <form class="guide-composer" id="customer-composer"><input id="customer-chat-input" aria-label="Message the AI guide" placeholder="Ask about your adventure…" autocomplete="off" required /><button type="submit" aria-label="Send message">➜</button></form>
-          <p class="guide-footnote">AI guide preview · unusual or sensitive requests go to a person.</p>
+          <div class="guide-prompts" id="guide-prompts"><span class="prompt-label">PICK A MOOD TO START</span><button type="button" data-prompt="Recommend an adrenaline vibe for my trip">⚡ Adrenaline</button><button type="button" data-prompt="Recommend a chill vibe for my trip">☁ Easygoing</button><button type="button" data-prompt="Recommend a budget vibe for my trip">₹ Budget smart</button><button type="button" data-prompt="Recommend a squad vibe for my friends">✦ Squad day</button><button type="button" data-prompt="Surprise me with a trip idea">🎲 Surprise me</button></div>
+          <form class="guide-composer" id="customer-composer"><input id="customer-chat-input" aria-label="Message the AI guide" placeholder="Ask about your adventure…" autocomplete="off" maxlength="500" required /><button type="submit" aria-label="Send message">➜</button></form>
+          <p class="guide-footnote">AI shapes trip ideas. Prices, seats and safety rules come from the desk's data.</p>
         </section>
       </section>
 

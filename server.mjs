@@ -3,10 +3,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { createStore, TODAY, dayLabel } from './lib/store.mjs';
+import { createStore, todayISO, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
+import { createChatService } from './lib/chat-service.mjs';
+import { testProviderConnection } from './lib/chat-provider.mjs';
+import { effectiveEnv, settingsStatus, updateSettings } from './lib/ai-settings.mjs';
+import { localAiSettings } from './lib/local-ai-settings.mjs';
+import { loadEnv } from './lib/load-env.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
+await loadEnv();
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) > 0 ? Number(process.env.PORT) : 4321;
@@ -20,6 +26,9 @@ if (!process.env.VENDOR_PASSWORD) console.log(`Demo vendor password: ${VENDOR_PA
 
 let store = createStore();
 let assistant = createAssistant(store);
+const aiSettingsFile = localAiSettings(ROOT);
+let aiSettings = await aiSettingsFile.read();
+const chatService = () => createChatService({ store, assistant, env: effectiveEnv(process.env, aiSettings) });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -56,7 +65,8 @@ function readBody(req) {
 }
 
 function state(dateISO) {
-  const date = store.days.includes(dateISO) ? dateISO : TODAY;
+  const today = todayISO();
+  const date = store.days.includes(dateISO) ? dateISO : today;
   return {
     operator: store.operator,
     today: store.today,
@@ -84,7 +94,7 @@ function state(dateISO) {
         status: s.status,
       })),
     })),
-    stats: store.stats(TODAY),
+    stats: store.stats(today),
     enquiries: [...store.enquiries]
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 14)
@@ -161,9 +171,29 @@ const server = http.createServer(async (req, res) => {
       if (vendor) { res.writeHead(302, { location: '/vendor' }).end(); return; }
       return serveStatic(res, '/vendor-login.html');
     }
-    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/chat' && !vendor) {
+    if (url.pathname.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(url.pathname) && !vendor) {
       return send(res, 401, { error: 'Vendor sign-in required' });
     }
+    if (url.pathname === '/api/vendor/ai-settings' && req.method === 'GET') {
+      return send(res, 200, settingsStatus(process.env, aiSettings, 'local'));
+    }
+    if (url.pathname === '/api/vendor/ai-settings' && req.method === 'POST') {
+      const origin = req.headers.origin;
+      if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Invalid request origin' });
+      const body = await readBody(req);
+      let next;
+      try { next = updateSettings(aiSettings, body); }
+      catch (error) { return send(res, 400, { error: error.message }); }
+      await aiSettingsFile.write(next);
+      aiSettings = next;
+      return send(res, 200, settingsStatus(process.env, aiSettings, 'local'));
+    }
+    if (url.pathname === '/api/vendor/ai-settings/test' && req.method === 'POST') {
+      const origin = req.headers.origin;
+      if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Invalid request origin' });
+      return send(res, 200, await testProviderConnection({ env: effectiveEnv(process.env, aiSettings) }));
+    }
+    if (url.pathname === '/api/chat/meta' && req.method === 'GET') return send(res, 200, chatService().info());
     if (url.pathname === '/api/state' && req.method === 'GET') {
       return send(res, 200, state(url.searchParams.get('date')));
     }
@@ -172,7 +202,8 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       let session = body.sessionId ? assistant.get(body.sessionId) : null;
       if (!session) session = assistant.newSession();
-      const result = assistant.respond(session, body.message);
+      if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return send(res, 400, { error: 'Message must be 1–500 characters' });
+      const result = await chatService().reply(session, body.message);
       return send(res, 200, result);
     }
 
@@ -216,7 +247,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/reset' && req.method === 'POST') {
       store = createStore();
       assistant = createAssistant(store);
-      return send(res, 200, { ok: true, state: state(TODAY) });
+      return send(res, 200, { ok: true, state: state(todayISO()) });
     }
 
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Not found' });

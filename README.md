@@ -9,7 +9,15 @@ A working prototype for **OkGhumo**, built around one decision:
 > live seat stock, and hand anything unsafe or unusual to the desk with the context attached.
 > They'd pay because one recovered group of six covers a month.**
 
-The app has two interfaces. `/` is a customer experience with an AI chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, and Customers. AI Callbot is shown as a planned addon; it does not place or receive calls.
+The app has two interfaces. `/` is a customer experience with a trip-planning chat guide. `/vendor` is a separate vendor workspace with Overview, AI Front Desk, Inventory & activities, Enquiries, Human review, Customers, and Settings. AI Callbot is shown as a planned addon; it does not place or receive calls.
+
+## Gemini chat setup
+
+The chat works without a key in rules-powered mode. On the private app, sign in at `/vendor`, open **Settings**, select **Gemini**, paste a Gemini API key, and save. Settings tests the connection and explains key, model, and quota errors without displaying the key. You can set a model ID there, or leave it blank for `gemini-3.5-flash-lite`. Groq is also supported. An optional `.env` file can supply `AI_PROVIDER=gemini` and `GEMINI_API_KEY` instead. The key stays server-side; the customer page never receives it. The [Gemini API documentation](https://ai.google.dev/gemini-api/docs) describes current model IDs and key setup.
+
+The guide is written primarily for people aged 18–25: it asks for mood, budget, group size, and pace, remembers those preferences during the chat, and offers a surprise pick. It keeps the language natural and avoids forced slang. AI writes only the short trip idea; prices, seats, age limits, and safety rules come from the inventory and deterministic assistant. Sensitive or unusual questions still go to the desk. Edit `lib/chat-service.mjs` to change the vibe choices and `lib/chat-provider.mjs` to change the voice.
+
+Local settings are stored in an ignored, owner-only `.local/ai-settings.json` file. For a hosted Worker, bind a private KV namespace as `AI_SETTINGS` to keep settings across restarts. Without KV, the settings page labels them temporary. The GitHub Pages demo runs in the browser and **cannot accept or use API keys**; use the private Node server or hosted Worker to test Gemini.
 
 ## Run the private vendor workspace
 
@@ -19,14 +27,14 @@ VENDOR_PASSWORD='choose-a-strong-password' VENDOR_SESSION_SECRET='a-long-random-
 
 Open `http://127.0.0.1:4321/` for the customer page or `/vendor` for the gated workspace. If `VENDOR_PASSWORD` is omitted locally, the server prints a random demo password at startup. The vendor password and signing secret must be configured in the Worker environment when deploying there. The vendor route and all operator APIs require a signed, HTTP-only session cookie. This is a single-password prototype gate, not a multi-user account system.
 
-The `docs/` GitHub Pages build contains **only the public customer demo**. GitHub Pages cannot enforce a private vendor session, so the vendor workspace must run through the Node server or a configured Worker. To publish the public demo, serve `main` / `docs` with GitHub Pages. Run `./build-demo.sh` to refresh the static demo; if Bun is installed it also builds `dist/worker.js` for the Worker deployment.
+The `docs/` GitHub Pages build contains a browser-only customer and vendor **demo**. GitHub Pages cannot enforce a private vendor session or protect API keys, so real provider setup must run through the Node server or a configured Worker. To publish the public demo, serve `main` / `docs` with GitHub Pages. Run `./build-demo.sh` to refresh it; if Bun is installed it also builds `dist/worker.js` for the Worker deployment.
 
 The Pages build is the same prototype with the rules engine running inside the browser tab, so
 nobody has to sign up and nothing can break if the repo sleeps. Each visitor gets their own copy
 of the inventory — good for showing operators, because two people poking at the desk screen at
 the same time don't overwrite each other.
 
-No dependencies, no API keys, no build step. Node 20+.
+No package dependencies. Node 20+. An API key is optional for AI-written trip ideas.
 
 Run it locally when you want the shared-inventory version (one store behind every screen), or to
 demo the reschedule queue against a state you control. `./build-demo.sh` regenerates the Pages
@@ -98,7 +106,7 @@ attached. The model is allowed to talk; it is not allowed to invent facts.
 | Conversation state, memory, escalation, FAQ learning | WhatsApp / telephony (no messages are sent) |
 | Operator screen actions, reschedule flow, audit trail | Payments (pay at counter) |
 | Hinglish-ish input parsing ("kal", "6 log", "subah") | Voice. Not built.
-| A deterministic assistant | The LLM. Production would use an LLM for language and tool calls for facts, with this rules engine as the guardrail. |
+| A deterministic assistant plus optional Gemini or Groq trip-idea language | Fully autonomous model bookings; the rules engine still owns facts and actions. |
 
 ---
 

@@ -3,6 +3,9 @@
 // State is in memory per isolate: this is a demo, not a production desk.
 import { createStore, todayISO, dayLabel } from './lib/store.mjs';
 import { createAssistant } from './lib/assistant.mjs';
+import { createChatService } from './lib/chat-service.mjs';
+import { testProviderConnection } from './lib/chat-provider.mjs';
+import { effectiveEnv, settingsStatus, updateSettings } from './lib/ai-settings.mjs';
 import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } from './lib/vendor-auth.mjs';
 
 // Built on the first request: module scope in a Workers isolate runs before
@@ -10,6 +13,12 @@ import { passwordMatches, sessionCookie, hasVendorSession, clearSessionCookie } 
 let store = null;
 let assistant = null;
 const loginAttempts = new Map();
+let temporaryAiSettings = {};
+
+async function aiSettingsFor(env) {
+  if (env.DEMO_MODE) return {};
+  return env.AI_SETTINGS ? JSON.parse(await env.AI_SETTINGS.get('workspace-ai') || '{}') : temporaryAiSettings;
+}
 
 function desk() {
   if (!store) {
@@ -131,7 +140,28 @@ export default {
         if (vendor) return Response.redirect(new URL('/vendor', url), 302);
         return env.ASSETS.fetch(new Request(new URL('/vendor-login', url), request));
       }
-      if (path.startsWith('/api/') && path !== '/api/chat' && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
+      if (path.startsWith('/api/') && !['/api/chat', '/api/chat/meta'].includes(path) && !vendor) return json({ error: 'Vendor sign-in required' }, 401);
+      if (path === '/api/vendor/ai-settings' && method === 'GET') {
+        return json(settingsStatus(env.DEMO_MODE ? {} : env, await aiSettingsFor(env), env.DEMO_MODE ? 'demo' : env.AI_SETTINGS ? 'kv' : 'temporary'));
+      }
+      if (path === '/api/vendor/ai-settings' && method === 'POST') {
+        if (env.DEMO_MODE) return json({ error: 'API keys can only be saved in the private app.' }, 403);
+        const origin = request.headers.get('origin');
+        if (origin && new URL(origin).origin !== url.origin) return json({ error: 'Invalid request origin' }, 403);
+        let next;
+        try { next = updateSettings(await aiSettingsFor(env), await readBody(request)); }
+        catch (error) { return json({ error: error.message }, 400); }
+        if (env.AI_SETTINGS) await env.AI_SETTINGS.put('workspace-ai', JSON.stringify(next));
+        else temporaryAiSettings = next;
+        return json(settingsStatus(env, next, env.AI_SETTINGS ? 'kv' : 'temporary'));
+      }
+      if (path === '/api/vendor/ai-settings/test' && method === 'POST') {
+        if (env.DEMO_MODE) return json({ error: 'Provider testing is unavailable in the public demo.' }, 403);
+        const origin = request.headers.get('origin');
+        if (origin && new URL(origin).origin !== url.origin) return json({ error: 'Invalid request origin' }, 403);
+        return json(await testProviderConnection({ env: effectiveEnv(env, await aiSettingsFor(env)) }));
+      }
+      if (path === '/api/chat/meta' && method === 'GET') return json(createChatService({ store, assistant, env: effectiveEnv(env.DEMO_MODE ? {} : env, await aiSettingsFor(env)) }).info());
       if (path === '/api/state' && method === 'GET') {
         return json(state(url.searchParams.get('date')));
       }
@@ -140,7 +170,8 @@ export default {
         const body = await readBody(request);
         let session = body.sessionId ? assistant.get(body.sessionId) : null;
         if (!session) session = assistant.newSession();
-        return json(assistant.respond(session, body.message));
+        if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 500) return json({ error: 'Message must be 1–500 characters' }, 400);
+        return json(await createChatService({ store, assistant, env: effectiveEnv(env.DEMO_MODE ? {} : env, await aiSettingsFor(env)) }).reply(session, body.message));
       }
 
       if (path === '/api/slot/cancel' && method === 'POST') {

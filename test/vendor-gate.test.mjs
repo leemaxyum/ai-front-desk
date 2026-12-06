@@ -45,3 +45,47 @@ test('public chat stays available while vendor state and actions require sign-in
   assert.equal((await worker.fetch(request('/api/state', { headers: { cookie } }), env)).status, 200);
   assert.equal((await worker.fetch(request('/vendor', { headers: { cookie } }), env)).status, 200);
 });
+
+test('vendor can save a provider key without exposing it to customer or settings reads', async () => {
+  let stored = null;
+  const configuredEnv = {
+    ...env,
+    AI_SETTINGS: {
+      get: async () => stored,
+      put: async (_key, value) => { stored = value; },
+    },
+  };
+  const cookie = (await sessionCookie(secret, true)).split(';')[0];
+  const path = '/api/vendor/ai-settings';
+  const body = JSON.stringify({ provider: 'groq', apiKey: 'gsk_test_secret', model: 'openai/gpt-oss-20b' });
+  assert.equal((await worker.fetch(request(path, { method: 'POST', body }), configuredEnv)).status, 401);
+  assert.equal((await worker.fetch(request(`${path}/test`, { method: 'POST' }), configuredEnv)).status, 401);
+  assert.equal((await worker.fetch(request(path, { method: 'POST', headers: { cookie, origin: 'https://evil.example' }, body }), configuredEnv)).status, 403);
+  const saved = await worker.fetch(request(path, { method: 'POST', headers: { cookie, origin: 'https://demo.example' }, body }), configuredEnv);
+  assert.equal(saved.status, 200);
+  assert.equal((await saved.json()).configured, true);
+  const settings = await worker.fetch(request(path, { headers: { cookie } }), configuredEnv);
+  const responseText = await settings.text();
+  assert.doesNotMatch(responseText, /gsk_test_secret/);
+  assert.equal(JSON.parse(responseText).storage, 'kv');
+  const publicMeta = await (await worker.fetch(request('/api/chat/meta'), configuredEnv)).json();
+  assert.equal(publicMeta.mode, 'groq');
+  assert.doesNotMatch(JSON.stringify(publicMeta), /gsk_test_secret/);
+  const cleared = await worker.fetch(request(path, { method: 'POST', headers: { cookie }, body: JSON.stringify({ provider: 'rules' }) }), configuredEnv);
+  assert.equal((await cleared.json()).provider, 'rules');
+  assert.equal((await (await worker.fetch(request('/api/chat/meta'), configuredEnv)).json()).mode, 'demo');
+});
+
+test('browser demo refuses API keys even for a signed demo vendor', async () => {
+  const demoEnv = { ...env, DEMO_MODE: true, GEMINI_API_KEY: 'must-not-be-used' };
+  const cookie = (await sessionCookie(secret, true)).split(';')[0];
+  const settings = await (await worker.fetch(request('/api/vendor/ai-settings', { headers: { cookie } }), demoEnv)).json();
+  assert.equal(settings.storage, 'demo');
+  assert.equal(settings.configured, false);
+  const save = await worker.fetch(request('/api/vendor/ai-settings', {
+    method: 'POST', headers: { cookie }, body: JSON.stringify({ provider: 'gemini', apiKey: 'test-key' }),
+  }), demoEnv);
+  assert.equal(save.status, 403);
+  const meta = await (await worker.fetch(request('/api/chat/meta'), demoEnv)).json();
+  assert.equal(meta.mode, 'demo');
+});

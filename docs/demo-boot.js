@@ -12,7 +12,7 @@ const emptyAssets = { fetch: () => new Response('Not found', { status: 404 }) };
 const PASSWORD = 'okghumo-demo';
 const SECRET = 'okghumo-pages-demo-session';
 const SESSION_KEY = 'okghumo-demo-vendor';
-const env = { ASSETS: emptyAssets, VENDOR_PASSWORD: PASSWORD, VENDOR_SESSION_SECRET: SECRET };
+const env = { ASSETS: emptyAssets, VENDOR_PASSWORD: PASSWORD, VENDOR_SESSION_SECRET: SECRET, DEMO_MODE: true };
 
 window.fetch = async (input, init) => {
   const raw = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);

@@ -14,7 +14,7 @@ cp public/customer.css public/customer.js public/okghumo-logo.png public/rishike
 mkdir -p docs/images && cp public/images/*.jpg docs/images/
 cp public/styles.css public/app.js docs/
 cp worker.mjs docs/worker.mjs
-cp lib/*.mjs docs/lib/
+cp lib/store.mjs lib/assistant.mjs lib/vendor-auth.mjs lib/chat-provider.mjs lib/chat-service.mjs lib/ai-settings.mjs docs/lib/
 
 python3 - <<'PY'
 from pathlib import Path

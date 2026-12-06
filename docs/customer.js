@@ -4,6 +4,28 @@ const input = document.getElementById('customer-chat-input');
 const prompts = document.getElementById('guide-prompts');
 let sessionId = null;
 let busy = false;
+const modeLabel = document.getElementById('guide-mode');
+const profilePill = document.getElementById('profile-pill');
+const VIBE_LABELS = { thrill: 'Adrenaline', chill: 'Easygoing', budget: 'Budget smart', squad: 'Squad day', sky: 'Sky views', first: 'First timer' };
+
+async function loadMode() {
+  try {
+    const response = await fetch('/api/chat/meta');
+    if (!response.ok) throw new Error('unavailable');
+    const { mode } = await response.json();
+    const live = mode === 'groq' || mode === 'gemini';
+    modeLabel.textContent = live ? `${mode === 'groq' ? 'Groq' : 'Gemini'} trip ideas configured` : 'Rules-powered demo';
+    modeLabel.classList.toggle('live', live);
+  } catch {
+    modeLabel.textContent = 'Rules-powered demo';
+  }
+}
+
+function showProfile(profile = {}) {
+  const parts = [VIBE_LABELS[profile.vibe], profile.groupSize ? `${profile.groupSize} people` : null, profile.budget ? `under ₹${profile.budget.toLocaleString('en-IN')}` : null].filter(Boolean);
+  profilePill.textContent = parts.join(' · ');
+  profilePill.hidden = !parts.length;
+}
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -27,10 +49,11 @@ async function send(message) {
   chips.innerHTML = '';
   try {
     const response = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId, message: value }) });
-    if (!response.ok) throw new Error('The guide is unavailable right now. Please try again.');
     const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'The guide is unavailable right now. Please try again.');
     sessionId = data.sessionId;
     render(data.messages, data.chips);
+    showProfile(data.profile);
   } catch (error) {
     log.querySelector('.pending')?.remove();
     log.insertAdjacentHTML('beforeend', `<div class="guide-message from-guide"><div>${esc(error.message)}</div></div>`);
@@ -53,3 +76,5 @@ document.addEventListener('click', (event) => {
   document.getElementById('chat').scrollIntoView({ behavior: 'smooth', block: 'center' });
   send(button.dataset.prompt);
 });
+
+loadMode();
